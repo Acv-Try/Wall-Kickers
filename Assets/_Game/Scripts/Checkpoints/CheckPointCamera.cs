@@ -1,36 +1,44 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public class CheckPointCamera : MonoBehaviour
+public class CheckPointCamera : MonoBehaviour, IInjectable<IGameFlowEvents>, IInjectable<ICameraRig>
 {
     [SerializeField] private float halfWidthXPos;
     [SerializeField] private bool firstCheckpoint;
     private HalfWidth halfWidth;
     private bool inactive = false;
+    private IGameFlowEvents flow;
+    private ICameraRig cameraRig;
+
+    public void Inject(ICameraRig service) => cameraRig = service;
+
+    // called by the level spawner right after this checkpoint is created
+    public void Inject(IGameFlowEvents service)
+    {
+        if (flow != null) flow.Respawned -= OnReplay;
+        flow = service;
+        flow.Respawned += OnReplay;
+    }
+
+    private void OnDestroy()
+    {
+        if (flow != null) flow.Respawned -= OnReplay;
+    }
 
     private void Start()
     {
         halfWidth = GetComponentInChildren<HalfWidth>();
         halfWidth.SetXPos(halfWidthXPos);
-        float rightOffset = halfWidth.transform.position.x - transform.position.x;
-        float leftOffset = -rightOffset;
-
-        CheckpointManager.Instance.OnReplay -= OnReplay;
-        CheckpointManager.Instance.OnReplay += OnReplay;
     }
     private void OnTriggerEnter2D(Collider2D collider)
     {
         if (inactive) return;
         if (!collider.CompareTag("Player")) return;
-        if (firstCheckpoint) CameraManager.Instance.SetState(CameraState.Following);
+        if (firstCheckpoint) cameraRig.StartFollowing();
         float rightOffset = halfWidth.transform.position.x - transform.position.x;
         float leftOffset = -rightOffset;
-        //float leftOffset = asymmetric
-        //    ? leftBorderMarker.position.x - transform.position.x
-        //    : -rightOffset;
 
-        CameraBox.Instance.SetCenter(transform.position);
-        CameraBox.Instance.SetOffsets(leftOffset, rightOffset);
+        cameraRig.SetBounds(transform.position, leftOffset, rightOffset);
 
         inactive = true;
     }

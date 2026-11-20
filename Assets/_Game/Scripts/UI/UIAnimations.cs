@@ -1,13 +1,18 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
-using System.Collections;
-//using Image = UnityEngine.UIElements.Image;
+
+/// <summary>
+/// Plays the screen transitions: which panels slide in or out and how the backgrounds fade
+/// for each screen. The fading, the tap-hint blink and the mute icon live in their own
+/// small classes (UI/Animation); this component keeps the scene references and the order
+/// of the steps.
+/// </summary>
 public class UIAnimations : MonoBehaviour
 {
     [SerializeField] private Image tapImage;
     [SerializeField] private Sprite tapSprite1;
     [SerializeField] private Sprite tapSprite2;
-    //[SerializeField] private GameObject muteButton;
     [SerializeField] private Image muteImage;
     [SerializeField] private Sprite muteSpriteActive;
     [SerializeField] private Sprite muteSpriteDisabled;
@@ -26,83 +31,56 @@ public class UIAnimations : MonoBehaviour
     [SerializeField] private GameObject startBackground, midGameBackground, P_Top, P_Bottom;
     [SerializeField] private float fadeDuration = 0.3f;
 
+    private BackgroundFader fader;
+    private TapHintBlinker tapHint;
+    private MuteIcon muteIcon;
+
     private Image startBackgroundImage, midGameBackgroundImage;
-    private bool isFirst = true;
-    private bool isMute = true;
-    Coroutine tapRoutine = null,
-        onColorFadeRoutine = null,
-        onStartRoutine = null,
-        onLoseRoutine = null,
-        onRestartRoutine = null;
+    private Coroutine onStartRoutine, onLoseRoutine, onRestartRoutine;
 
-    private void InitialConditions()
+    private void Awake()
     {
-        startBackground.SetActive(true);
-        P_Logo.gameObject.SetActive(true);
-        P_MainMenu.gameObject.SetActive(true);
-
-        midGameBackground.SetActive(false);
-        //P_Top.SetActive(true);
-        //P_Bottom.SetActive(true);
-
-        P_Cup.Hide();
-        P_ScoreCount.Hide();
-        P_PauseButton.Hide();
-        //P_CollectedCoinInfo.Hide();
-
-        P_Logo.Show();
-        P_MainMenu.Show();
+        fader = new BackgroundFader(this, fadeDuration);
+        tapHint = new TapHintBlinker(this, tapImage, tapSprite1, tapSprite2, switchTime);
+        muteIcon = new MuteIcon(muteImage, muteSpriteActive, muteSpriteDisabled);
     }
-    public void OnMute()
-    {
-        isMute = !isMute;
-        Debug.Log($"is first {isFirst}");
-        muteImage.sprite = isMute ? muteSpriteActive : muteSpriteDisabled;
-    }
+
+    public void OnMute() => muteIcon.Toggle();
+
     public void OnGameLaunch()
     {
         startBackgroundImage = startBackground.GetComponent<Image>();
         midGameBackgroundImage = midGameBackground.GetComponent<Image>();
 
-        if (onStartRoutine != null)
-        {
-            StopCoroutine(onStartRoutine);
-            onStartRoutine = null;
-        }
-        onStartRoutine = StartCoroutine(OnStartRoutine(startBackgroundImage));
-        if (tapRoutine != null)
-        {
-            StopCoroutine(tapRoutine);
-            tapRoutine = null;
-        }
-        tapRoutine = StartCoroutine(ChangeSprite());
+        Replace(ref onStartRoutine, OnStartRoutine(startBackgroundImage));
+        tapHint.Start();
     }
+
     public void OnStart()
     {
-        if (tapRoutine != null)
-        {
-            StopCoroutine(tapRoutine);
-            tapRoutine = null;
-        }
+        // The run is starting, so any menu transition still going must end now. A restart
+        // routine that outlives the first tap would bring the main menu, and its pointer,
+        // back in the middle of the run.
+        StopTransitions();
+        BackgroundFader.Hide(startBackground, startBackgroundImage);
+        BackgroundFader.Hide(midGameBackground, midGameBackgroundImage);
+
         P_Logo.Hide();
         P_MainMenu.Hide();
+        P_LoseMenu.Hide();
 
         P_Cup.Show();
         P_ScoreCount.Show();
         P_PauseButton.Show();
     }
+
     public void OnLose()
     {
-        Debug.Log("start on lose ");
         P_PauseButton.Hide();
         startBackground?.SetActive(true);
-        if (onLoseRoutine != null)
-        {
-            StopCoroutine(onLoseRoutine);
-            onLoseRoutine = null;
-        }
-        onLoseRoutine = StartCoroutine(OnLoseRoutine());
+        Replace(ref onLoseRoutine, OnLoseRoutine());
     }
+
     public void OnRestart()
     {
         startBackground.SetActive(true);
@@ -110,34 +88,26 @@ public class UIAnimations : MonoBehaviour
         P_Cup.Hide();
         P_ScoreCount.Hide();
         P_PauseButton.Hide();
-        if (onRestartRoutine != null)
-        {
-            StopCoroutine(onRestartRoutine);
-            onRestartRoutine = null;
-        }
-        onRestartRoutine = StartCoroutine(OnRestartRoutine());
+        Replace(ref onRestartRoutine, OnRestartRoutine());
     }
+
     public void OnPause()
     {
         startBackground.SetActive(true);
         P_PauseMenu.gameObject.SetActive(true);
-        if (onColorFadeRoutine == null)
-        {
-            onColorFadeRoutine = StartCoroutine(ColorFade(midGameBackgroundImage, 0.3f));
-        }
+        fader.FadeGuarded(midGameBackgroundImage, 0.3f);
         P_PauseButton.Hide();
         P_PauseMenu.Show();
     }
+
     public void OnContinue()
     {
-        if (onColorFadeRoutine == null)
-        {
-            onColorFadeRoutine = StartCoroutine(ColorFade(midGameBackgroundImage, 0f));
-        }
+        fader.FadeGuarded(midGameBackgroundImage, 0f);
         startBackground.SetActive(false);
         P_PauseMenu.Hide();
         P_PauseButton.Show();
     }
+
     public void OpenSettingsFromPauseMenu()
     {
         P_PauseMenu.Hide();
@@ -145,6 +115,7 @@ public class UIAnimations : MonoBehaviour
         P_Cup.Hide();
         P_SettingsMenu.Show();
     }
+
     public void OpenPauseMenuAndCloseSettingsMenu()
     {
         P_SettingsMenu.Hide();
@@ -153,59 +124,63 @@ public class UIAnimations : MonoBehaviour
         P_Cup.Show();
     }
 
-    IEnumerator ColorFade(Image background, float targetAlpha)
+    // StopAllCoroutines also ends the fades and the blink that the helpers started on this behaviour
+    private void StopTransitions()
     {
-        background.gameObject?.SetActive(true);
-        Color startColor = background.color;
-        Color targetColor = new Color(startColor.r, startColor.g, startColor.b, targetAlpha);
-        float elapsed = 0f;
-        while (elapsed < fadeDuration)
-        {
-            elapsed += Time.unscaledDeltaTime;
-            float t = elapsed / fadeDuration;
-            background.color = Color.Lerp(startColor, targetColor, t);
-            yield return null;
-        }
-
-        background.color = targetColor;
-        if (targetAlpha == 0f)
-            background.gameObject.SetActive(false);
-        onColorFadeRoutine = null;
+        StopAllCoroutines();
+        tapHint.Forget();
+        fader.ForgetGuardedFade();
+        onStartRoutine = null;
+        onLoseRoutine = null;
+        onRestartRoutine = null;
     }
 
-    IEnumerator OnStartRoutine(Image background)
+    // starts the sequence, ending the previous run of the same sequence first
+    private void Replace(ref Coroutine routine, IEnumerator sequence)
     {
-        InitialConditions();
-        //background from start color to target condition
-        yield return StartCoroutine(ColorFade(background, 0f));
+        if (routine != null)
+            StopCoroutine(routine);
+        routine = StartCoroutine(sequence);
     }
-    IEnumerator OnRestartRoutine()
+
+    private void ShowInitialConditions()
     {
-        //background gradient to orange and back to invisible
-        yield return StartCoroutine(ColorFade(startBackgroundImage, 1f));
-        StartCoroutine(ColorFade(midGameBackgroundImage, 0));
-        P_LoseMenu.Hide();
-        yield return new WaitForSeconds(0.8f);
-        yield return StartCoroutine(ColorFade(startBackgroundImage, 0f));
-        //P_CollectedCoinInfo.Hide();
+        startBackground.SetActive(true);
+        P_Logo.gameObject.SetActive(true);
+        P_MainMenu.gameObject.SetActive(true);
+
+        midGameBackground.SetActive(false);
+
+        P_Cup.Hide();
+        P_ScoreCount.Hide();
+        P_PauseButton.Hide();
+
+        P_Logo.Show();
         P_MainMenu.Show();
     }
-    IEnumerator OnLoseRoutine()
+
+    private IEnumerator OnStartRoutine(Image background)
     {
-        Debug.Log("Enter the routine");
-        yield return StartCoroutine(ColorFade(midGameBackgroundImage, 0.3f));
-        //P_CollectedCoinInfo.Show();
+        ShowInitialConditions();
+        // the background fades from its start colour to nothing
+        yield return StartCoroutine(fader.Fade(background, 0f));
+    }
+
+    private IEnumerator OnRestartRoutine()
+    {
+        // the background goes orange and back to invisible
+        yield return StartCoroutine(fader.Fade(startBackgroundImage, 1f));
+        StartCoroutine(fader.Fade(midGameBackgroundImage, 0));
+        P_LoseMenu.Hide();
+        yield return new WaitForSeconds(0.8f);
+        yield return StartCoroutine(fader.Fade(startBackgroundImage, 0f));
+        P_MainMenu.Show();
+    }
+
+    private IEnumerator OnLoseRoutine()
+    {
+        yield return StartCoroutine(fader.Fade(midGameBackgroundImage, 0.3f));
         yield return new WaitForSecondsRealtime(0.2f);
         P_LoseMenu.Show();
     }
-    IEnumerator ChangeSprite()
-    {
-        while (true)
-        {
-            tapImage.sprite = isFirst ? tapSprite1 : tapSprite2;
-            isFirst = !isFirst;
-            yield return new WaitForSeconds(switchTime);
-        }
-    }
-
 }

@@ -1,0 +1,156 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8a790c37ea36104db6b773b097c6b5b, type: 3}
+  m_Name: Workbench - Level - 11
+  m_EditorClassIdentifier: Assembly-CSharp::LevelWorkbench
+  source: {fileID: 11400000, guid: a94c480c98f65b443b3f489960011dec, type: 2}
+  catalog: {fileID: 11400000, guid: 1a26ab34030da824bab1534fd33fee41, type: 2}
+  levelTemplate: {fileID: 1674735932664368479, guid: 1d0bf639231424944bed603276d525c8, type: 3}
+  cellSize: {x: 1, y: 1}
+  placements:
+  - cell: {x: 0, y: 0}
+    position: {x: 32.38889, y: 46.672207}
+    free: 1
+    flipped: 0
+    kindId: End wall
+    prefab: {fileID: 1885373553365620728, guid: a751a08551ae9f94d91e4fde0566cfa6, type: 3}
+  - cell: {x: 0, y: 0}
+    position: {x: 1.9049499, y: 6.4874663}
+    free: 1
+    flipped: 0
+    kindId: Wood wall
+    prefab: {fileID: 3446758855577565589, guid: e1f3bc02c36dace4fb85c1bae5cc107d, type: 3}
+  - cell: {x: 0, y: 0}
+    position: {x: 5.906945, y: 7.992633}
+    free: 1
+    flipped: 0
+    kindId: Floor
+    prefab: {fileID: 1281393052147760513, guid: 398b7950384756c43ab22dc2c8c96ccc, type: 3}
+  - cell: {x: 0, y: 0}
+    position: {x: 9.327929, y: 9.545575}
+    free: 1
+    flipped: 0
+    kindId: Floor
+    prefab: {fileID: 1281393052147760513, guid: 398b7950384756c43ab22dc2c8c96ccc, type: 3}
+  - cell: {x: 0, y: 0}
+    position: {x: 13.541465, y: 10.512762}
+    free: 1
+    flipped: 0
+    kindId: Floor
+    prefab: {fileID: 1281393052147760513, guid: 398b7950384756c43ab22dc2c8c96ccc, type: 3}
+  - cell: {x: 0, y: 0}
+    position: {x: 18.560879, y: 11.39896}
+    free: 1
+    flipped: 0
+    kindId: Floor
+    prefab: {fileID: 5337141078002722130, guid: f3c1902af75e8bb4fad05df1dbabfadb, type: 3}
+  - cell: {x: 0, y: 0}
+    position: {x: 24.216867, y: 12.40723}
+    free: 1
+    flipped: 0
+    kindId: Floor
+    prefab: {fileID: 5337141078002722130, guid: f3c1902af75e8bb4fad05df1dbabfadb, type: 3}
+  - cell: {x: 0, y: 0}
+    position: {x: 30.092579, y: 13.130924}
+    free: 1
+    flipped: 0
+    kindId: Floor
+    prefab: {fileID: 5337141078002722130, guid: f3c1902af75e8bb4fad05df1dbabfadb, type: 3}
+  - cell: {x: 0, y: 0}
+    position: {x: 34.046387, y: 15.590563}
+    free: 1
+    flipped: 0
+    kindId: Wood wall
+    prefab: {fileID: 89021324035432762, guid: 079bd81196f59bd4098a53662c37e763, type: 3}
+  - cell: {x: 0, y: 0}
+    position: {x: 29.921291, y: 19.145174}
+    free: 1
+    flipped: 0
+    kindId: Wood wall
+    prefab: {fileID: 89021324035432762, guid: 079bd81196f59bd4098a53662c37e763, type: 3}
+  - cell: {x: 0, y: 0}
+    position: {x: 34.397995, y: 21.404009}
+    free: 1
+    flipped: 0
+    kindId: Floor
+    prefab: {fileID: 1281393052147760513, guid: 398b7950384756c43ab22dc2c8c96ccc, type: 3}
+  - cell: {x: 0, y: 0}
+    position: {x: 42.20964, y: 22.103998}
+    free: 1
+    flipped: 0
+    kindId: Floor
+    prefab: {fileID: 4616027031566219651, guid: 145602febd7260f419bf1856fd452ab2, type: 3}
+  - cell: {x: 0, y: 0}
+    position: {x: 40.010647, y: 22.508024}
+    free: 1
+    flipped: 1
+    kindId: Spikes
+    prefab: {fileID: 5185975519750240289, guid: 35c6c510b0f38d048bd4d8096961421d, type: 3}
+  - cell: {x: 0, y: 0}
+    position: {x: 48.5247, y: 24.82589}
+    free: 1
+    flipped: 0
+    kindId: Wood wall
+    prefab: {fileID: 89021324035432762, guid: 079bd81196f59bd4098a53662c37e763, type: 3}
+  - cell: {x: 0, y: 0}
+    position: {x: 50.752407, y: 29.082918}
+    free: 1
+    flipped: 0
+    kindId: Spikes
+    prefab: {fileID: 3574571107442413538, guid: 392259561b23e8f44ae5e3831b1bbc1d, type: 3}
+  - cell: {x: 0, y: 0}
+    position: {x: 45.220078, y: 31.863842}
+    free: 1
+    flipped: 0
+    kindId: Floor
+    prefab: {fileID: 5337141078002722130, guid: f3c1902af75e8bb4fad05df1dbabfadb, type: 3}
+  - cell: {x: 0, y: 0}
+    position: {x: 40.451607, y: 32.557217}
+    free: 1
+    flipped: 0
+    kindId: Floor
+    prefab: {fileID: 1281393052147760513, guid: 398b7950384756c43ab22dc2c8c96ccc, type: 3}
+  - cell: {x: 0, y: 0}
+    position: {x: 36.024097, y: 33.278496}
+    free: 1
+    flipped: 0
+    kindId: Floor
+    prefab: {fileID: 5337141078002722130, guid: f3c1902af75e8bb4fad05df1dbabfadb, type: 3}
+  - cell: {x: 0, y: 0}
+    position: {x: 32.570282, y: 36.111835}
+    free: 1
+    flipped: 0
+    kindId: Wood wall
+    prefab: {fileID: 5613233826480900083, guid: feee06a02935a7f439b9da1e0c7ea227, type: 3}
+  - cell: {x: 0, y: 0}
+    position: {x: 32.570282, y: 42.13126}
+    free: 1
+    flipped: 0
+    kindId: Wood wall
+    prefab: {fileID: 5613233826480900083, guid: feee06a02935a7f439b9da1e0c7ea227, type: 3}
+  checkpointBottomMargin: 3
+  checkpointTopMargin: 3
+  includeCameraCheckpoints: 1
+  cameraSettings:
+    centerShiftCells: 3
+    widthChangeCells: 4
+    minRowsBetween: 4
+    marginCells: 0
+    halfWidthScale: 1.5
+  levelName: Level_11
+  outputFolder: Assets/_Game/Prefabs/Level/Levels
+  overwrite: 1
+  screenshot: {fileID: 0}
+  orthographicSize: 12
+  screenshotScale: 1
+  screenshotOffset: {x: 0, y: 0}
+  screenshotAlpha: 0.5

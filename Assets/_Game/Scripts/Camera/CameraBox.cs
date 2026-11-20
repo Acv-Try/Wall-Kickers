@@ -1,26 +1,24 @@
 using UnityEngine;
 
-public class CameraBox : SingletonGame<CameraBox>
+/// <summary>
+/// The box the camera follows: it slides sideways when the player leaves it and rises with
+/// the player. GameInstaller tells it whether the camera is following.
+/// </summary>
+public class CameraBox : MonoBehaviour, ICameraBounds, ICameraBoxControl
 {
     [SerializeField] private float yOffset;
 
+    private ICameraStateSource cameraState;
     private Transform playerTransform;
     private float centerX;
     private float centerY;
     private float leftOffset;
     private float rightOffset;
 
-    protected override void Awake()
-    {
-        base.Awake();
-    }
-    protected override void OnDestroy()
-    {
-        base.OnDestroy();
-    }
-
     public float CenterX => centerX;
     public float CenterY => centerY;
+
+    public void Construct(ICameraStateSource cameraState) => this.cameraState = cameraState;
 
     public void SetPlayer(Transform player)
     {
@@ -40,7 +38,7 @@ public class CameraBox : SingletonGame<CameraBox>
     private void Update()
     {
         if (playerTransform == null) return;
-        if (CameraManager.Instance.State != CameraState.Following) return;
+        if (cameraState == null || cameraState.State != CameraState.Following) return;
 
         if (playerTransform.position.x > centerX + rightOffset)
             centerX = playerTransform.position.x - rightOffset;

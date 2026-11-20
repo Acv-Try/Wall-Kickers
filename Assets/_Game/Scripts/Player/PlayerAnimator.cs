@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-public class PlayerAnimator : MonoBehaviour
+public class PlayerAnimator : MonoBehaviour, IInjectable<ISfxPlayer>
 {
     //[SerializeField] private GameObject puffEffectOB;
     [SerializeField] private PuffEffect puffEffect;
@@ -9,24 +9,26 @@ public class PlayerAnimator : MonoBehaviour
     [SerializeField] private Vector3 puffEffectOffset;
 
     private Animator playerAnimator;
-    private IPlayerController controller;
+    private IPlayerMotionEvents controller;
     private SpriteRenderer spriteRenderer;
-    private SoundData soundData;
+    private ISfxPlayer sfx;
     private Coroutine coroutine;
     public SpriteRenderer SpriteRenderer => spriteRenderer;
+
+    public void Inject(ISfxPlayer service) => sfx = service;
 
     private void Awake()
     {
         playerAnimator = GetComponent<Animator>();
-        controller = GetComponent<IPlayerController>();
+        controller = GetComponent<IPlayerMotionEvents>();
         Initialize();
     }
     public void Initialize()
     {
         spriteRenderer = GetComponent<SpriteRenderer>();
 
-        PlayerManager.Instance.OnDeath -= OnDeath;
-        PlayerManager.Instance.OnDeath += OnDeath;
+        controller.OnDied -= OnDeath;
+        controller.OnDied += OnDeath;
 
         controller.OnJump -= OnJump;
         controller.OnJump += OnJump;
@@ -45,13 +47,9 @@ public class PlayerAnimator : MonoBehaviour
     }
     private void OnDestroy()
     {
-        if (PlayerManager.Instance != null)
-        {
-            PlayerManager.Instance.OnDeath -= OnDeath;
-        }
-
         if (controller != null)
         {
+            controller.OnDied -= OnDeath;
             controller.OnJump -= OnJump;
             controller.OnDoubleJump -= OnDoubleJump;
             controller.OnWallTouched -= OnWallTouched;
@@ -61,8 +59,6 @@ public class PlayerAnimator : MonoBehaviour
     }
     private void Start()
     {
-        //Initialize();
-        soundData = AudioManager.Instance.GetSoundData(EType_SourceDataType.Character);
         SetAnimations();
     }
     private void OnJump(sbyte side)
@@ -135,17 +131,17 @@ public class PlayerAnimator : MonoBehaviour
     }
     private void PlayJumpAudio()
     {
-        AudioManager.Instance.Play(soundData, EType_Gameplay_SFX.C_Monkey_Jump);
+        sfx?.Play(EType_SourceDataType.Character, EType_Gameplay_SFX.C_Monkey_Jump);
     }
     // Called as an animation event for double jump
     public void PlayDoubleJumpAudio()
     {
-        AudioManager.Instance.PlayAndTrack(soundData, EType_Gameplay_SFX.C_Monkey_JumpEffect);
+        sfx?.PlayAndTrack(EType_SourceDataType.Character, EType_Gameplay_SFX.C_Monkey_JumpEffect);
     }
     public void PlayDeathAudio()
     {
-        AudioManager.Instance.Stop(EType_Gameplay_SFX.C_Monkey_JumpEffect);
-        AudioManager.Instance.Play(soundData, EType_Gameplay_SFX.C_Monkey_Death);
-        AudioManager.Instance.Play(soundData, EType_Gameplay_SFX.C_Monkey_Death_Explosion);
+        sfx?.Stop(EType_Gameplay_SFX.C_Monkey_JumpEffect);
+        sfx?.Play(EType_SourceDataType.Character, EType_Gameplay_SFX.C_Monkey_Death);
+        sfx?.Play(EType_SourceDataType.Character, EType_Gameplay_SFX.C_Monkey_Death_Explosion);
     }
 }

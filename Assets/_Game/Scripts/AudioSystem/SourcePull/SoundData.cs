@@ -31,4 +31,33 @@ public class SoundData : ScriptableObject
 
     public bool ignoreListenerVolume;
     public bool ignoreListenerPause;
+
+    /// <summary>Sets up an AudioSource to play sounds with these settings.</summary>
+    public void ApplyTo(AudioSource source)
+    {
+        source.playOnAwake = false;
+        source.outputAudioMixerGroup = mixerGroup;
+        source.loop = loop;
+
+        source.mute = mute;
+        source.bypassEffects = bypassEffects;
+        source.bypassListenerEffects = bypassListenerEffects;
+        source.bypassReverbZones = bypassReverbZones;
+
+        source.priority = priority;
+        source.volume = Mathf.Clamp01(volume);
+        source.pitch = Mathf.Clamp(pitch, -3f, 3f);
+        source.panStereo = panStereo;
+        source.spatialBlend = spatialBlend;
+        source.reverbZoneMix = reverbZoneMix;
+        source.dopplerLevel = dopplerLevel;
+        source.spread = spread;
+
+        source.minDistance = minDistance;
+        source.maxDistance = Mathf.Max(maxDistance, minDistance);
+        source.rolloffMode = rolloffMode;
+
+        source.ignoreListenerVolume = ignoreListenerVolume;
+        source.ignoreListenerPause = ignoreListenerPause;
+    }
 }

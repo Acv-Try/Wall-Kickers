@@ -10,7 +10,6 @@ GameObject:
   m_Component:
   - component: {fileID: 8422566763685473949}
   - component: {fileID: 3483696838416477595}
-  - component: {fileID: 5568775340363764632}
   m_Layer: 0
   m_Name: AudioManager
   m_TagString: Untagged
@@ -47,18 +46,3 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AudioManager
   soundBank: {fileID: 11400000, guid: f5c15b25a99c75b48b38f3b373fef61a, type: 2}
   sourceBank: {fileID: 11400000, guid: 2aefcf30108a7c6428bc6fa463a6145f, type: 2}
---- !u!114 &5568775340363764632
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8723729464984295896}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f6eb6079e82737e41a17b7a391ff4f33, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SoundPool
-  AutoUnparentOnAwake: 1
-  soundEmitterPrefab: {fileID: 3712460437566742102, guid: d3c18be75fbbb8042b4a8c3e15a69b5b, type: 3}
-  poolSize: 10

@@ -1,66 +1,50 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Rendering.RenderGraphModule;
-using UnityEngine.Rendering.Universal;
-using Random = UnityEngine.Random;
 
-public class LevelManager : MonoBehaviour
+/// <summary>
+/// Builds and moves the window of loaded levels. LevelStream decides which level comes next
+/// and when the window moves; this class owns the level prefabs and spawns or removes
+/// instances through the LevelGenerator. GameInstaller hands in its dependencies.
+/// </summary>
+public class LevelManager : MonoBehaviour, ILevelSource
 {
     [SerializeField] private List<Level> startLevels;
     [SerializeField] private List<Level> levels;
     [SerializeField] private Vector3Int initHeightCount;
-
-    private LevelGenerator levelGenerator;
-    private readonly CheckpointSkipDetector skipDetector = new CheckpointSkipDetector();
-    public event Action OnLevelsReady;
-
-    public Vector3 FirstLevelCameraCenter { get; private set; }
-    public float FirstLevelLeftOffset { get; private set; }
-    public float FirstLevelRightOffset { get; private set; }
-    public Vector3 FirstLevelSpawnPos { get; private set; }
-    public int TotalCheckpoints { get; set; }
+    [Tooltip("The level window only moves up once the run has this many checkpoints.")]
+    [SerializeField] private int minCheckpointsToStream = 20;
 
     private const int WindowSize = 3;
 
-    private List<Level> generated = new List<Level>(WindowSize);
-    private List<int> unused = new();
+    private LevelGenerator levelGenerator;
+    private IPlayerEvents player;
+    private IScoreEvents score;
+    private LevelStream stream;
+    private readonly CheckpointSkipDetector skipDetector = new CheckpointSkipDetector();
+
+    private readonly List<Level> generated = new List<Level>(WindowSize);
     private Vector3Int heightCount;
-    private int nextCheckpointValue;
 
-    #region Singleton
-    private static LevelManager _instance;
-    public static LevelManager Instance
+    public void Construct(LevelGenerator levelGenerator, IPlayerEvents player, IScoreEvents score, IRandomSource random)
     {
-        get
-        {
-            if (_instance == null)
-            {
-                _instance = FindFirstObjectByType<LevelManager>();
-                if (_instance == null)
-                    Debug.LogWarning($"LevelManager is not found in the scene!");
-            }
-            return _instance;
-        }
+        Unsubscribe();
+        this.levelGenerator = levelGenerator;
+        this.player = player;
+        this.score = score;
+        stream = new LevelStream(startLevels.Count, levels.Count, WindowSize, minCheckpointsToStream, random);
+        player.PositionChanged += OnPlayerMoved;
+        score.RunReset += OnRunReset;
     }
 
-    private void Awake()
+    private void OnDestroy() => Unsubscribe();
+
+    private void Unsubscribe()
     {
-        Application.targetFrameRate = 60;
-
-        if (_instance != null && _instance != this)
-        {
-            Destroy(gameObject);
-            return;
-        }
-        _instance = this;
-        levelGenerator = GetComponentInChildren<LevelGenerator>();
-        PlayerManager.Instance.OnPlayerPositionChange -= CheckIfPlayerAboveMiddle;
-        PlayerManager.Instance.OnPlayerPositionChange += CheckIfPlayerAboveMiddle;
+        if (player != null) player.PositionChanged -= OnPlayerMoved;
+        if (score != null) score.RunReset -= OnRunReset;
     }
-    #endregion
 
-    public void Initialize(int forcedLevelIndex = -1)
+    public LevelStart Build(int forcedLevelIndex = -1)
     {
         levelGenerator.Reset();
         heightCount = initHeightCount;
@@ -69,102 +53,100 @@ public class LevelManager : MonoBehaviour
             Destroy(generated[i].gameObject);
         generated.Clear();
 
-        RefillUnusedLevels();
-        TotalCheckpoints = 0;
-        nextCheckpointValue = 10;
+        stream.Begin();
 
-        SpawnStartLevel();
-
-        FirstLevelSpawnPos = generated[0].PlayerSpawnPosition.position;
-
-        FirstLevelCameraCenter = generated[0].CameraCenter.position;
-
-        FirstLevelLeftOffset = generated[0].InitialLeftOffset;
-        FirstLevelRightOffset = generated[0].InitialRightOffset;
+        LevelPick first = stream.PickStart();
+        Level firstLevel = AddLevel(startLevels[first.Index], first, true);
 
         for (int i = 1; i < WindowSize; i++)
         {
-            if (i == 1 && forcedLevelIndex >= 0)
-            {
-                unused.Remove(forcedLevelIndex);
-                var forced = levels[forcedLevelIndex];
-                nextCheckpointValue += 10;
-                forced.LevelCheckpoint.SetCheckPointText(nextCheckpointValue);
-                AddLevel(forced, forcedLevelIndex);
-            }
-            else
-                SpawnNextLevel();
+            LevelPick pick = (i == 1 && forcedLevelIndex >= 0)
+                ? stream.PickForced(forcedLevelIndex)
+                : stream.PickNext();
+            AddLevel(levels[pick.Index], pick, false);
         }
 
-        OnLevelsReady?.Invoke();
+        return new LevelStart(
+            firstLevel.PlayerSpawnPosition.position,
+            firstLevel.CameraCenter.position,
+            firstLevel.InitialLeftOffset,
+            firstLevel.InitialRightOffset);
     }
-    public void OnPlayerDeath()
+
+    // a new run over the same levels: their checkpoints count from zero again
+    private void OnRunReset(int finalCheckpoints)
     {
         foreach (var level in generated)
-        {
             level.ResetCheckpointsCount();
-        }
     }
 
-    public void CheckIfPlayerAboveMiddle(Vector3 playerPosition)
+    private void OnPlayerMoved(Vector3 playerPosition)
     {
         if (generated.Count < WindowSize) return;
-        if (TotalCheckpoints < 20) return;
-        var middleLevel = generated[1]; // the level the player is currently on
-        float middleYAxis = (middleLevel.BottomMarker.position.y + middleLevel.TopMarker.position.y) * 0.5f;
 
-        if (playerPosition.y > middleYAxis)
-        {
-            RemoveOldestLevel();
-            SpawnNextLevel();
-        }
+        var middleLevel = generated[1]; // the level the player is currently on
+        float middleY = (middleLevel.BottomMarker.position.y + middleLevel.TopMarker.position.y) * 0.5f;
+
+        if (!stream.ShouldAdvance(generated.Count, score.Checkpoints, playerPosition.y, middleY)) return;
+
+        RemoveOldestLevel();
+        LevelPick pick = stream.PickNext();
+        AddLevel(levels[pick.Index], pick, false);
     }
+
+    public int RegularLevelIndexAt(float worldY)
+    {
+        Level nearest = null;
+        float nearestDistance = float.MaxValue;
+        foreach (Level level in generated)
+        {
+            float bottom = level.BottomMarker.position.y;
+            float top = level.TopMarker.position.y;
+            if (worldY >= bottom && worldY <= top) return level.SourceIndex;
+
+            float distance = Mathf.Min(Mathf.Abs(worldY - bottom), Mathf.Abs(worldY - top));
+            if (distance < nearestDistance)
+            {
+                nearestDistance = distance;
+                nearest = level;
+            }
+        }
+        return nearest != null ? nearest.SourceIndex : -1;
+    }
+
     private void HandleLevelFirstWallEntered(Level current)
     {
         int index = generated.IndexOf(current);
         if (index <= 0) return; // no previous level to check against
-        skipDetector.Evaluate(generated[index - 1], current, PlayerManager.Instance.PlayerTransform.position);
-    }
-    private void SpawnStartLevel()
-    {
-        var level = GetRandomStartLevel();
-        AddLevel(level);
-    }
+        Level previous = generated[index - 1];
+        if (!skipDetector.IsSkipped(previous, current, player.Position)) return;
 
-    private void SpawnNextLevel()
-    {
-        if (unused.Count == 0)
-            RefillUnusedLevels();
-
-        int pick = Random.Range(0, unused.Count);
-        int levelIndex = unused[pick];
-        unused.RemoveAt(pick);
-
-        var level = levels[levelIndex];
-        nextCheckpointValue += 10;
-        level.LevelCheckpoint.SetCheckPointText(nextCheckpointValue);
-
-        AddLevel(level, levelIndex);
+        previous.LevelCheckpoint.CompleteViaSkip();
+        current.ClearFirstWallSignal();
     }
 
-    private void AddLevel(Level level, int sourceIndex)
+    private Level AddLevel(Level prefab, LevelPick pick, bool isStartLevel)
     {
         Vector3Int origin = heightCount - new Vector3Int(
-            level.levelData.bottomMarkerColumn,
-            level.levelData.bottomMarkerRow,
+            prefab.levelData.bottomMarkerColumn,
+            prefab.levelData.bottomMarkerRow,
             0);
 
-        Level instance = levelGenerator.SpawnLevel(level, origin);
-        instance.SourceIndex = sourceIndex;
+        Level instance = levelGenerator.SpawnLevel(prefab, origin);
+        // start levels come from their own list, so they have no index among the regular ones
+        instance.SourceIndex = isStartLevel ? -1 : pick.Index;
+        // set on the instance: writing it to the prefab would change the asset
+        instance.LevelCheckpoint.SetCheckPointText(pick.CheckpointValue);
 
         heightCount = origin + new Vector3Int(
-            level.levelData.topMarkerColumn,
-            level.levelData.topMarkerRow,
+            prefab.levelData.topMarkerColumn,
+            prefab.levelData.topMarkerRow,
             0);
         instance.OnFirstWallEntered += HandleLevelFirstWallEntered;
         generated.Add(instance);
+        return instance;
     }
-    private void AddLevel(Level level) => AddLevel(level, -1);
+
     private void RemoveOldestLevel()
     {
         if (generated.Count == 0) return;
@@ -173,36 +155,4 @@ public class LevelManager : MonoBehaviour
         generated.RemoveAt(0);
         levelGenerator.RemoveLevel(oldest);
     }
-
-    private void RefillUnusedLevels()
-    {
-        unused.Clear();
-        for (int i = 0; i < levels.Count; i++)
-            unused.Add(i);
-    }
-
-    private Level GetRandomLevel()
-    {
-        if (unused.Count == 0)
-            RefillUnusedLevels();
-
-        int pick = Random.Range(0, unused.Count);
-        int levelIndex = unused[pick];
-        unused.RemoveAt(pick);
-
-        var level = levels[levelIndex];
-        nextCheckpointValue += 10;
-        level.LevelCheckpoint.SetCheckPointText(nextCheckpointValue);
-        return level;
-    }
-
-    private Level GetRandomStartLevel()
-    {
-        int index = Random.Range(0, startLevels.Count);
-        var level = startLevels[index];
-        level.LevelCheckpoint.SetCheckPointText(nextCheckpointValue);
-        return level;
-    }
-    public int GetCurrentLevelSourceIndex() => generated.Count >= 2 ? generated[1].SourceIndex : -1;
-    public void IncreaseCheckpoint() => TotalCheckpoints++;
 }

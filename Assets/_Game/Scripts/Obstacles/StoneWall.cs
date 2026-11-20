@@ -11,12 +11,12 @@ public class StoneWall : BaseWall
     //    Initialize();
     //}
 
-    //public override void Touched(PlayerController player)
+    //public override void Touched(IWallRider player)
     //{
     //    _animator.SetTrigger(crackAnimaName);
     //}
 
-    //public override void Left(PlayerController player)
+    //public override void Left(IWallRider player)
     //{
     //    _animator.SetTrigger(fallApartAnimaName);
     //}

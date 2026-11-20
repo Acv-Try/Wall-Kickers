@@ -1,222 +1,324 @@
 using System;
-using System.Collections;
 using UnityEngine;
 
-public interface IPlayerController
+public interface IPlayerController : IPlayerMotionEvents, IJumpInput
 {
-    public event Action<sbyte> OnJump;
-    public event Action<sbyte> OnDoubleJump;
-    public event Action OnWallTouched;
-    public event Action OnFloorTouched;
-    public event Action OnFloorLeft;
     public void Initialize();
-    public void HandleTouchBegan();
-    public void HandleTouchHeld();
 }
-public class PlayerController : MonoBehaviour, IPlayerController
+
+/// <summary>
+/// Rigidbody facade for the player. Movement math lives in PlayerJumpMotor, tap timing in
+/// JumpInputBuffer and tuning in PlayerMovementConfig. This class only reacts to physics
+/// contacts and applies the motor's velocity in FixedUpdate.
+/// </summary>
+public class PlayerController : MonoBehaviour, IPlayerController, IWallRider, IInjectable<IPlayerReports>
 {
-    #region Variables
-    [Header("Jump Settings")]
-    [SerializeField] private float JumpForceUp = 20f;
-    [SerializeField] private float StartJumpForceUp = 7f;
-    [SerializeField] private float JumpForceSide = 4f;
-    [SerializeField] private float JumpTime = 0.5f;
-    [SerializeField] private float CoolDownTimeBetweenJumps = 0.05f;
-    [SerializeField] private float GravityForceWhileFalling = 5f;
-    [SerializeField] private float SpeedOnFloor = 4.5f;
+    [SerializeField] private PlayerMovementConfig config;
     [Header("Wall/Floor Priority")]
     [SerializeField] private LayerMask wallFloorMask;
-    [SerializeField] private float overlapPadding = 0.08f;
-    [Header("Wall Top Landing")]
-    [SerializeField] private float wallStickOverlapRatio = 1f / 3f;
-    [SerializeField] private float floorEdgeNudgeRatio = 1f / 3f;
 
     public event Action<sbyte> OnJump;
     public event Action<sbyte> OnDoubleJump;
     public event Action OnWallTouched;
     public event Action OnFloorTouched;
     public event Action OnFloorLeft;
-
-    private sbyte jumpSide = 1;
-
-    private bool isDead;
-    private bool isOnWall;
-    private bool isOnFloor;
-    private bool canJump;
-    private bool canDoubleJump;
-
-    private float jumpTimeCounter;
-
-    private BaseWall currentWall;
-    private Rigidbody2D rb;
+    public event Action OnDied;
 
     private const int MaxOverlapResults = 8;
-    private BoxCollider2D boxCollider;
-    private readonly Collider2D[] overlapBuffer = new Collider2D[MaxOverlapResults];
-    private ContactFilter2D contactFilter;
 
-    private IPlayerInput Input;
-    #endregion
+    private Rigidbody2D rb;
+    private BoxCollider2D boxCollider;
+    private ContactFilter2D contactFilter;
+    private readonly Collider2D[] overlapBuffer = new Collider2D[MaxOverlapResults];
+
+    private PlayerJumpMotor motor;
+    private JumpInputBuffer input;
+    private IPlayerReports reports;
+
+    private PlayerSurface surface;
+    private bool airborne;
+    private bool isDead;
+    private readonly JumpState jumpState = new JumpState();
+    private sbyte jumpSide = 1;
+    private BaseWall currentWall;
+    private Collider2D currentWallCollider;
+
+    private readonly LandingSnap snap = new LandingSnap();
+    private bool verifyWallContact;
 
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
         boxCollider = GetComponent<BoxCollider2D>();
+
+        if (config == null)
+        {
+            Debug.LogWarning("PlayerController has no PlayerMovementConfig assigned, using defaults.", this);
+            config = ScriptableObject.CreateInstance<PlayerMovementConfig>();
+        }
+
+        motor = new PlayerJumpMotor(config);
+        input = new JumpInputBuffer(config.inputBufferTime);
+
+        // Gravity is applied by PlayerJumpMotor, so the engine must not add its own.
+        rb.gravityScale = 0f;
+        // Smooths the rendered position between fixed steps so the camera does not jitter.
+        rb.interpolation = RigidbodyInterpolation2D.Interpolate;
+
         contactFilter = new ContactFilter2D();
         contactFilter.SetLayerMask(wallFloorMask);
-        contactFilter.useTriggers = false; //set true only if wall/floor colliders are triggers, not solid colliders
+        contactFilter.useTriggers = false;
     }
 
-    #region Public Methods
+    #region Public API
+    public void Inject(IPlayerReports service) => reports = service;
+
     public void Initialize()
     {
-
         isDead = false;
-
-        canJump = true;
-        canDoubleJump = false;
-
-        isOnWall = true;
-        isOnFloor = false;
-
+        surface = PlayerSurface.None;
+        airborne = false;
+        jumpState.Land();
+        currentWall = null;
+        currentWallCollider = null;
+        snap.Cancel();
+        verifyWallContact = false;
         jumpSide = 1;
-        jumpTimeCounter = 0f;
+
+        motor.Reset();
+        input.Clear();
 
         rb.gravityScale = 0f;
         rb.linearVelocity = Vector2.zero;
         FlipScale(jumpSide);
     }
+
+    public void HandleTouchBegan() => input.RegisterTap(Time.time, Time.frameCount);
+
+    public void HandleTouchHeld() => input.RegisterHeld(Time.frameCount);
+
+    /// <summary>Called by bounce walls. Always launches away from the wall.</summary>
     public void JumpFromBounce()
     {
-        ResetJump();
-        UpdateJumpSide();
+        jumpState.Land();
         FlipScale(jumpSide);
         Jump();
     }
+
+    public Vector3 Position => transform.position;
+
+    public void SetCarrier(Transform carrier) => transform.SetParent(carrier);
     #endregion
 
-    #region Methods
-    private void ResetJump()
-    {
-        canJump = true;
-        canDoubleJump = false;
-    }
-    private void UpdateJumpSide()
-    {
-        jumpSide = (sbyte)(rb.linearVelocity.x > 0 ? 1 : -1);
-    }
-    private void FlipScale(sbyte side)
-    {
-        transform.localScale = new Vector3(Math.Abs(transform.localScale.x) * side, transform.localScale.y, transform.localScale.z);
-    }
+    #region Jumping
     private void Jump()
     {
-        canJump = false;
-        canDoubleJump = true;
+        jumpState.Jumped();
+        airborne = true;
+        snap.Cancel();
 
         OnJump?.Invoke(jumpSide);
-        ApplyJumpForce(jumpSide);
+        rb.linearVelocity = motor.Launch(jumpSide);
 
-        if (currentWall != null && currentWall.Type == WallType.Moving)
+        if (currentWall != null && currentWall.ReleasesPlayerOnJump)
         {
             currentWall.Left(this);
-            rb.gravityScale = 2f;
-            isOnWall = false;
+            currentWall = null;
+            currentWallCollider = null;
+            surface = PlayerSurface.None;
         }
     }
+
     private void DoubleJump()
     {
-        canDoubleJump = false;
-        FlipScale(jumpSide);
-        UpdateJumpSide();
-        sbyte doubleSide = (sbyte)-jumpSide;
-        jumpSide = doubleSide;
+        jumpState.DoubleJumped();
+        airborne = true;
+
+        // The backflip goes against the current horizontal travel direction.
+        sbyte travel = (sbyte)(rb.linearVelocity.x > 0f ? 1 : -1);
+        jumpSide = (sbyte)-travel;
 
         OnDoubleJump?.Invoke(jumpSide);
-        ApplyJumpForce(jumpSide);
-
-    }
-    private void ApplyJumpForce(sbyte side)
-    {
-        rb.linearVelocity = Vector2.zero;
-        rb.gravityScale = 2f;
-
-        rb.AddForce(new Vector2(JumpForceSide * side, StartJumpForceUp), ForceMode2D.Impulse);
-        jumpTimeCounter = 0f;
-
-    }
-    private void VerticalJump()
-    {
-        if (isOnWall) return;
-        jumpTimeCounter += Time.deltaTime;
-        if (jumpTimeCounter < JumpTime)
-            rb.AddForce(Vector2.up * JumpForceUp * Time.deltaTime, ForceMode2D.Impulse);
+        rb.linearVelocity = motor.Launch(jumpSide);
     }
 
-    #endregion
-
-    #region Event Handle
-    public void HandleTouchBegan()
+    private void ConsumeJumpRequest()
     {
-        if (canJump)
-        {
-            Jump();
-            return;
-        }
+        JumpAction action = jumpState.Decide(input.HasRequest(Time.time));
+        if (action == JumpAction.None) return; // the tap stays buffered until it expires or the player lands
 
-        if (canDoubleJump)
-        {
-            DoubleJump();
-        }
-    }
-    public void HandleTouchHeld()
-    {
-        VerticalJump();
-    }
-    private void HandleFloorLanding(Collider2D floorCollider)
-    {
-        Debug.Log("handle");
-        rb.gravityScale = 0f;
-        isOnFloor = true;
-        isOnWall = false;
-        currentWall = null;
-
-        ResetJump();
-        OnFloorTouched?.Invoke();
-
-        Debug.Log(boxCollider.bounds.extents.y);
-        StartCoroutine(BringPlayerOnPlatform(new Vector2(
-            transform.position.x,
-            floorCollider.bounds.max.y + boxCollider.bounds.extents.y
-        )));
+        input.Consume();
+        if (action == JumpAction.Jump) Jump();
+        else DoubleJump();
     }
     #endregion
 
-    #region FixedUpdate
+    #region Motion
     private void FixedUpdate()
     {
         if (isDead) return;
-        PlayerManager.Instance.RiseOnPlayerPositionChange(transform.position);
-        if (isOnFloor)
+
+        reports?.ReportPosition(transform.position);
+        float dt = Time.fixedDeltaTime;
+
+        ConsumeJumpRequest();
+
+        if (snap.Active)
         {
-            rb.linearVelocity =
-                new Vector2(SpeedOnFloor * jumpSide, rb.linearVelocity.y);
+            ApplyLandingSnap(dt);
+            return;
         }
 
-        if (isOnWall && currentWall != null)
-            rb.position += Vector2.down * currentWall.PlayersFrictionSpeed * Time.deltaTime;
+        if (verifyWallContact)
+        {
+            verifyWallContact = false;
+            ReleaseWallIfContactLost();
+        }
 
-        if (rb.linearVelocity.y < -0.2f && !isOnWall)
-            rb.gravityScale = GravityForceWhileFalling;
+        if (airborne)
+        {
+            rb.linearVelocity = motor.Step(rb.linearVelocity, dt, input.IsHeld(Time.frameCount));
+            return;
+        }
 
+        if (surface == PlayerSurface.Floor)
+        {
+            rb.linearVelocity = motor.RunVelocity(jumpSide);
+        }
+        else if (surface == PlayerSurface.Wall && currentWall != null)
+        {
+            rb.linearVelocity = Vector2.zero;
+            rb.position += Vector2.down * currentWall.PlayersFrictionSpeed * dt;
+        }
+    }
+
+    private void BeginLandingSnap(Vector2 target)
+    {
+        snap.Begin(target);
+        rb.linearVelocity = Vector2.zero;
+    }
+
+    private void BeginLandingSnap(Vector2 via, Vector2 target)
+    {
+        snap.Begin(via, target);
+        rb.linearVelocity = Vector2.zero;
+    }
+
+    private void ApplyLandingSnap(float dt)
+    {
+        rb.linearVelocity = Vector2.zero;
+        rb.position = snap.Step(rb.position, config.landingSnapSpeed, dt, out bool finished);
+
+        // contact events are ignored during the snap, so check the result once it is done
+        if (finished) verifyWallContact = surface == PlayerSurface.Wall;
+    }
+
+    /// <summary>
+    /// The player cannot stand on a wall. After landing on its top it slides off to the
+    /// given side and hangs there, just under the top edge. The path goes sideways first
+    /// and then down, so the player never passes through the wall's corner.
+    /// </summary>
+    private void BeginHangOnWallSide(Bounds wallBounds, sbyte side)
+    {
+        LandingGeometry.HangOnWallSide(
+            wallBounds, side, boxCollider.bounds.extents.x, rb.position.y, config.wallTopHangOffset,
+            out Vector2 via, out Vector2 target);
+        BeginLandingSnap(via, target);
+    }
+
+    private void ReleaseWallIfContactLost()
+    {
+        if (surface != PlayerSurface.Wall || currentWall == null || currentWallCollider == null) return;
+        if (currentWall.ReleasesPlayerOnJump) return; // moving walls carry the player
+        if (boxCollider.IsTouching(currentWallCollider)) return;
+
+        DetachFromWall();
+    }
+
+    private void DetachFromWall()
+    {
+        surface = PlayerSurface.None;
+        airborne = true;
+        currentWall?.Left(this);
+        currentWall = null;
+        currentWallCollider = null;
+    }
+
+    private void FlipScale(sbyte side)
+    {
+        transform.localScale = new Vector3(Mathf.Abs(transform.localScale.x) * side, transform.localScale.y, transform.localScale.z);
     }
     #endregion
 
-    #region Player Collision Logic Handler
+    #region Landing
+    private void LandOnWall(Collision2D collision, float contactNormalY)
+    {
+        airborne = false;
+        surface = PlayerSurface.Wall;
+        rb.linearVelocity = Vector2.zero;
+        motor.Reset();
+
+        currentWall = collision.gameObject.GetComponent<BaseWall>();
+        currentWallCollider = collision.collider;
+        Bounds wallBounds = currentWallCollider.bounds;
+        // measured from the collider, because a wall's pivot is not always at its middle
+        jumpSide = (sbyte)(transform.position.x > wallBounds.center.x ? 1 : -1);
+
+        jumpState.Land();
+        currentWall.Touched(this);
+        if (currentWall.NotifiesPlayerOnTouch)
+            OnWallTouched?.Invoke();
+
+        if (LandingRules.HangsOnWallTop(contactNormalY, airborne, currentWall.FixIfOnTop))
+        {
+            if (currentWall.OnlyLeftWall) jumpSide = -1;
+            if (currentWall.OnlyRightWall) jumpSide = 1;
+
+            BeginHangOnWallSide(wallBounds, jumpSide);
+        }
+        FlipScale(jumpSide);
+    }
+
+    private void LandOnFloorFromWallContact(Collider2D floorCollider)
+    {
+        airborne = false;
+        surface = PlayerSurface.Floor;
+        currentWall = null;
+        rb.linearVelocity = Vector2.zero;
+        motor.Reset();
+
+        jumpState.Land();
+        OnFloorTouched?.Invoke();
+
+        BeginLandingSnap(LandingGeometry.StandOnFloor(
+            floorCollider.bounds, transform.position.x, boxCollider.bounds.extents.y));
+    }
+
+    private void LandOnFloor(Collision2D collision, bool sideHit)
+    {
+        airborne = false;
+        surface = PlayerSurface.Floor;
+        motor.Reset();
+        jumpState.Land();
+        FlipScale(jumpSide);
+        OnFloorTouched?.Invoke();
+
+        // a side hit lifts the player onto the floor's top edge
+        if (sideHit)
+        {
+            BeginLandingSnap(LandingGeometry.LiftOntoFloorEdge(
+                collision.collider.bounds,
+                transform.position.x,
+                boxCollider.bounds.extents.x,
+                boxCollider.bounds.extents.y,
+                config.floorEdgeNudgeRatio));
+        }
+    }
+
     private bool TryGetLandingFloor(out Collider2D floorCollider)
     {
         floorCollider = null;
-        Vector2 size = boxCollider.size + new Vector2(overlapPadding, overlapPadding);
+        Vector2 size = boxCollider.size + new Vector2(config.overlapPadding, config.overlapPadding);
         Vector2 center = (Vector2)transform.position + boxCollider.offset;
 
         int count = Physics2D.OverlapBox(center, size, 0f, contactFilter, overlapBuffer);
@@ -226,169 +328,86 @@ public class PlayerController : MonoBehaviour, IPlayerController
             var col = overlapBuffer[i];
             if (col == null || !col.CompareTag("Floor")) continue;
 
-            Bounds playerBounds = boxCollider.bounds;
-            Bounds floorBounds = col.bounds;
-
-            bool horizontalOverlap =
-               playerBounds.max.x > floorBounds.min.x &&
-            playerBounds.min.x < floorBounds.max.x;
-
-            bool nearFloorTop = playerBounds.min.y >= floorBounds.max.y - overlapPadding;
-
-            if (horizontalOverlap && nearFloorTop)
+            if (LandingGeometry.IsStandingOn(boxCollider.bounds, col.bounds, config.overlapPadding))
             {
-                Debug.Log(col.gameObject.tag);
                 floorCollider = col;
                 return true;
             }
         }
         return false;
     }
-    private bool IsWallNeedOnTouch(BaseWall wall)
+    #endregion
+
+    #region Collision callbacks
+    private static ContactKind KindOf(GameObject other)
     {
-        if (wall.Type == WallType.Bounce) return false;
-        return true;
+        if (other.CompareTag("Wall")) return ContactKind.Wall;
+        if (other.CompareTag("Floor")) return ContactKind.Floor;
+        return ContactKind.Other;
     }
 
     private void OnCollisionEnter2D(Collision2D collision)
     {
-        if (isDead) return;
-        if (collision.gameObject.CompareTag("Wall") && !isOnWall)
+        ContactKind kind = KindOf(collision.gameObject);
+        float normalY = kind == ContactKind.Other ? 0f : collision.contacts[0].normal.y;
+
+        switch (LandingRules.OnEnter(kind, normalY, isDead, surface, snap.Active))
         {
-            float contactNormalY = collision.contacts[0].normal.y;
-            if (contactNormalY < 0)
-            {
+            case LandingVerdict.LandOnWall:
+                LandOnWall(collision, normalY);
+                break;
+            case LandingVerdict.FloorUnderWallContact:
                 if (TryGetLandingFloor(out Collider2D landingFloor))
-                {
-                    HandleFloorLanding(landingFloor);
-                }
-                return;
-            }
-
-            rb.gravityScale = 0f;
-            rb.linearVelocity = Vector2.zero;
-            isOnWall = true;
-            isOnFloor = false;
-
-            currentWall = collision.gameObject.GetComponent<BaseWall>();
-            float xDiff = transform.position.x - collision.transform.position.x;
-            jumpSide = (sbyte)(xDiff > 0 ? 1 : -1);
-
-            ResetJump();
-            currentWall.Touched(this);
-            if (IsWallNeedOnTouch(currentWall))
-                OnWallTouched?.Invoke();
-
-            if (contactNormalY > 0 && currentWall.FixIfOnTop)
-            {
-                Bounds wallBounds = collision.collider.bounds;
-                float wallCenterX = wallBounds.center.x;
-                float wallHalfWidth = wallBounds.extents.x;
-                float playerHalfWidth = boxCollider.bounds.extents.x;
-
-                sbyte side = (transform.position.x >= wallCenterX) ? (sbyte)1 : (sbyte)-1;
-
-                if (currentWall.OnlyLeftWall) jumpSide = -1;
-                if (currentWall.OnlyRightWall) jumpSide = 1;
-
-                float stickOffset = playerHalfWidth * wallStickOverlapRatio;
-                float targetX = wallCenterX + side * (wallHalfWidth - stickOffset);
-
-                StartCoroutine(BringPlayerOnPlatform(new Vector2(
-                targetX,
-                transform.position.y - 0.5f
-                )));
-            }
-            FlipScale(jumpSide);
-
-        }
-
-        if (collision.gameObject.CompareTag("Floor") && !isOnWall)
-        {
-            if (transform.position.y - collision.transform.position.y > 0)
-            {
-                isOnFloor = true;
-                ResetJump();
-            }
-            FlipScale(jumpSide);
-            OnFloorTouched?.Invoke();
-            if (collision.contacts[0].normal.y == 0)
-            {
-                Bounds floorBounds = collision.collider.bounds;
-                float playerHalfWidth = boxCollider.bounds.extents.x;
-                float edgeMargin = playerHalfWidth * floorEdgeNudgeRatio;
-
-                float clampedX = Mathf.Clamp(
-                    transform.position.x,
-                    floorBounds.min.x + edgeMargin,
-                    floorBounds.max.x - edgeMargin
-                );
-
-                StartCoroutine(BringPlayerOnPlatform(new Vector2(
-                    clampedX,
-                    floorBounds.max.y + boxCollider.bounds.extents.y
-                )));
-            }
+                    LandOnFloorFromWallContact(landingFloor);
+                break;
+            case LandingVerdict.LandOnFloorTop:
+                LandOnFloor(collision, sideHit: false);
+                break;
+            case LandingVerdict.LandOnFloorSide:
+                LandOnFloor(collision, sideHit: true);
+                break;
         }
     }
+
     private void OnCollisionExit2D(Collision2D collision)
     {
         if (isDead) return;
-        if (collision.gameObject.CompareTag("Wall") && isOnWall)
+
+        bool wallCarriesPlayer = currentWall != null && currentWall.ReleasesPlayerOnJump;
+        switch (LandingRules.OnExit(KindOf(collision.gameObject), surface, wallCarriesPlayer, airborne, snap.Active))
         {
-            if (currentWall != null && currentWall.Type == WallType.Moving) return;
-            rb.gravityScale = 2f;
-            isOnWall = false;
-            //Debug.Log("PlayerLeftTheWall");
-            currentWall?.Left(this);
-            currentWall = null;
-        }
-        else if (collision.gameObject.CompareTag("Floor") && isOnFloor)
-        {
-            rb.gravityScale = 2f;
-            isOnFloor = false;
-            OnFloorLeft?.Invoke();
+            case ExitVerdict.DetachFromWall:
+                DetachFromWall();
+                break;
+            case ExitVerdict.LeaveFloor:
+                surface = PlayerSurface.None;
+                airborne = true;
+                OnFloorLeft?.Invoke();
+                break;
         }
     }
 
     private void OnCollisionStay2D(Collision2D collision)
     {
         if (isDead) return;
-        if (isOnWall && collision.gameObject.CompareTag("Wall") && currentWall != null && !isOnFloor)
-        {
+        ContactKind kind = KindOf(collision.gameObject);
+        if (surface == PlayerSurface.Wall && kind == ContactKind.Wall && currentWall != null)
             currentWall.Staying(this);
-        }
-    }
-    #endregion
 
-    #region Death Trigger Handler
+        if (kind == ContactKind.Floor
+            && LandingRules.ShouldLandOnStay(kind, collision.GetContact(0).normal.y, rb.linearVelocity.y, airborne, snap.Active, surface))
+            LandOnFloor(collision, sideHit: false);
+    }
+
     private void OnTriggerEnter2D(Collider2D collision)
     {
-        if (collision.gameObject.CompareTag("Dead"))
-        {
-            isDead = true;
-            PlayerManager.Instance.OnDie();
-        }
-    }
-    #endregion
+        if (!collision.gameObject.CompareTag("Dead")) return;
+        if (isDead) return;
+        isDead = true;
 
-    #region Coroutines
-    private IEnumerator CoolDown()
-    {
-        yield return new WaitForSeconds(CoolDownTimeBetweenJumps);
-        if (!isOnWall) canDoubleJump = true;
-    }
-    private IEnumerator BringPlayerOnPlatform(Vector2 targetPosition)
-    {
-        rb.simulated = false;
-        float t = 0;
-        while (t < 1)
-        {
-            t += Time.deltaTime * 10f;
-            transform.position = Vector2.Lerp(transform.position, targetPosition, t);
-            if (t > 0.8f) rb.simulated = true;
-            yield return null;
-        }
+        gameObject.SetActive(false);
+        OnDied?.Invoke();
+        reports?.ReportDeath();
     }
     #endregion
 }

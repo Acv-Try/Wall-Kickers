@@ -6,11 +6,11 @@
 //   public float TimeBetweenSideChange = 4f;
 //    PlayerController Player;
 //    [SerializeField] TMP_Text TimerText;
-//    public override void Touched(PlayerController player)
+//    public override void Touched(IWallRider player)
 //    {
 //        Player = player;
 //    }
-//    public override void Left(PlayerController player)
+//    public override void Left(IWallRider player)
 //    {
 //        Player = null;
 //    }

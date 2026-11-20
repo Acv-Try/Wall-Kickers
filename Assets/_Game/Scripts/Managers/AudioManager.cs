@@ -1,57 +1,36 @@
-using UnityEngine;
-using AudioSystem;
 using System;
 using System.Collections.Generic;
-public class AudioManager : MonoBehaviour
+using UnityEngine;
+
+/// <summary>
+/// Plays the game's sounds. Each kind of sound (music, character, gameplay, UI) gets one
+/// AudioSource set up from its SoundData; effects go through PlayOneShot, so any number can
+/// overlap and nothing has to be handed back. Looping data (music) plays on its source
+/// directly, and an effect that must be stoppable early gets a source of its own.
+/// </summary>
+public class AudioManager : MonoBehaviour, ISfxPlayer, IMuteSwitch
 {
     [SerializeField] private SoundBank soundBank;
     [SerializeField] private SourceBank sourceBank;
-    [SerializeField] private AudioClip aa;
-    private SoundPool pool;
-    private sbyte volume = 1;
-    private bool isMute = false;
-    SoundEmitter _a_emitter;
-    private Dictionary<Enum, SoundEmitter> activeEmitters;
-    private SoundData _a_data;
+
+    private readonly Dictionary<SoundData, AudioSource> sources = new Dictionary<SoundData, AudioSource>();
+    private readonly Dictionary<Enum, AudioSource> trackedSources = new Dictionary<Enum, AudioSource>();
+
     public event Action onMute;
-    
+
     public void RaiseOnMute() => onMute?.Invoke();
-    #region
-    private static AudioManager _instance;
-    public static AudioManager Instance
-    {
-        get
-        {
-            if (_instance == null)
-            {
-                _instance = FindFirstObjectByType<AudioManager>();
-                if (_instance == null)
-                {
-                    Debug.LogWarning($"Audio Manager is not found in the scene!");
-                }
-            }
-            return _instance;
-        }
-    }
+    public void Toggle() => RaiseOnMute();
 
     private void Awake()
     {
-        if (_instance != null && _instance != this)
-        {
-            Destroy(gameObject);
-            return;
-        }
-        _instance = this;
-    }
-    #endregion
-    void Start()
-    {
         soundBank.Initialize();
-        pool = GetComponent<SoundPool>();
-        activeEmitters = new Dictionary<Enum, SoundEmitter>();
-        _a_data = GetSoundData(EType_SourceDataType.Music);
-        Play(_a_data, EType_Music.Gameplay);
     }
+
+    private void Start()
+    {
+        Play(GetSoundData(EType_SourceDataType.Music), EType_Music.Gameplay);
+    }
+
     public SoundData GetSoundData(EType_SourceDataType type)
     {
         if (sourceBank == null)
@@ -62,37 +41,66 @@ public class AudioManager : MonoBehaviour
         return sourceBank.GetData(type);
     }
 
+    public void Play<T>(EType_SourceDataType source, T sfx) where T : Enum => Play(GetSoundData(source), sfx);
+
+    public void PlayAndTrack<T>(EType_SourceDataType source, T sfx) where T : Enum => PlayAndTrack(GetSoundData(source), sfx);
+
     public void Play<T>(SoundData data, T type) where T : Enum
     {
         if (data == null) return;
         AudioClip clip = soundBank.GetClip(type);
-        pool.CreateBuilder().WithPosition(transform.position).WithClip(clip).Play(data);
+        if (clip == null) return;
 
+        AudioSource source = SourceFor(data);
+        if (data.loop)
+        {
+            source.clip = clip;
+            source.Play();
+        }
+        else
+        {
+            source.PlayOneShot(clip);
+        }
     }
+
     public void PlayAndTrack<T>(SoundData data, T type) where T : Enum
     {
         if (data == null) return;
         AudioClip clip = soundBank.GetClip(type);
-        _a_emitter = pool.CreateBuilder().WithPosition(transform.position).WithClip(clip).Play(data);
-        activeEmitters[type] = _a_emitter;
-    }
-    public void Stop<T>(T type) where T : Enum
-    {
-        if (activeEmitters.TryGetValue((Enum)(object)type, out var emitter))
+        if (clip == null) return;
+
+        if (!trackedSources.TryGetValue(type, out AudioSource source))
         {
-            emitter?.Stop();
+            source = CreateSource($"Tracked {type}", data);
+            trackedSources[type] = source;
         }
+        source.clip = clip;
+        source.Play();
     }
 
-    private void MuteAll()
+    public void Stop<T>(T type) where T : Enum
     {
-        DecideVolume(volume);
-        AudioListener.volume = volume;
+        if (trackedSources.TryGetValue(type, out AudioSource source))
+            source.Stop();
     }
-    private void DecideVolume(sbyte volume)
+
+    private AudioSource SourceFor(SoundData data)
     {
-        isMute =  !isMute;
-        volume = (sbyte)(isMute ? 1 : 0);
+        if (!sources.TryGetValue(data, out AudioSource source))
+        {
+            source = CreateSource(data.name, data);
+            sources[data] = source;
+        }
+        return source;
+    }
+
+    private AudioSource CreateSource(string sourceName, SoundData data)
+    {
+        var child = new GameObject(sourceName);
+        child.transform.SetParent(transform, false);
+        AudioSource source = child.AddComponent<AudioSource>();
+        data.ApplyTo(source);
+        return source;
     }
 }
 

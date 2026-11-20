@@ -1,85 +1,112 @@
 using System;
 using System.Collections;
 using UnityEngine;
-using UnityEngine.iOS;
 using UnityEngine.SceneManagement;
-using static UnityEngine.Rendering.STP;
 
-public class GameManager : SingletonGame<GameManager>
+/// <summary>
+/// Carries out what the game flow decides: sets the scene up, respawns the player and
+/// rebuilds the levels for a new run. The rules themselves (pause, when a death ends
+/// the run) live in GameFlow, which GameInstaller hands in through Construct.
+/// </summary>
+public class GameManager : MonoBehaviour
 {
     [SerializeField] private GameConfig gameConfig;
     private int lastFailIndex = -1;
-    private int deathsAtCurrentStage;
     private Coroutine respawnCoroutine;
 
-    public event Action OnPlayerDeath;
-    public event Action<Transform> OnReplay;
-    private CurrentState currentState = CurrentState.Playing;
-    public CurrentState CurrentState => currentState;
+    private IGameFlowEvents flow;
+    private IGameFlowReports reports;
+    private IPlayerSpawner playerSpawner;
+    private IPlayerEvents player;
+    private IScoreEvents score;
+    private IScoreControl scoreControl;
+    private ILevelSource levels;
+    private IUiLifecycle ui;
+    private ICameraControl cameraControl;
+
+
+    public GameConfig Config => gameConfig;
+
+    public void Construct(
+        IGameFlowEvents flow,
+        IGameFlowReports reports,
+        IPlayerSpawner playerSpawner,
+        IPlayerEvents player,
+        IScoreEvents score,
+        IScoreControl scoreControl,
+        ILevelSource levels,
+        IUiLifecycle ui,
+        ICameraControl cameraControl)
+    {
+        Unsubscribe();
+        this.flow = flow;
+        this.reports = reports;
+        this.playerSpawner = playerSpawner;
+        this.player = player;
+        this.score = score;
+        this.scoreControl = scoreControl;
+        this.levels = levels;
+        this.ui = ui;
+        this.cameraControl = cameraControl;
+        flow.RespawnRequested += ReplayGame;
+        flow.RestartRequested += RestartRun;
+        flow.RunLost += OnRunLost;
+        player.Died += OnDeath;
+    }
 
     #region Singleton
-    protected override void Awake()
+    private void Awake()
     {
-        base.Awake();
+
+        if (flow == null)
+            Debug.LogError("GameManager has no game flow. Add a GameInstaller component to the scene.", this);
+
         SceneManager.sceneLoaded += OnSceneLoaded;
-        UIEvents.OnPause -= OnPause;
-        UIEvents.OnPause += OnPause;
-        UIEvents.OnContinue -= OnContinue;
-        UIEvents.OnContinue += OnContinue;
-        UIEvents.OnRestart -= RestartRun;
-        UIEvents.OnRestart += RestartRun;
-        PlayerManager.Instance.OnDeath -= OnDeath;
-        PlayerManager.Instance.OnDeath += OnDeath;
     }
 
-    protected override void OnDestroy()
+    private void OnDestroy()
     {
-        base.OnDestroy();
+
         SceneManager.sceneLoaded -= OnSceneLoaded;
+        Unsubscribe();
     }
     #endregion
-    public void RaiseOnReplayCamera(Transform t) => OnReplay?.Invoke(t);
+
+    private void Unsubscribe()
+    {
+        if (flow == null) return;
+        flow.RespawnRequested -= ReplayGame;
+        flow.RestartRequested -= RestartRun;
+        flow.RunLost -= OnRunLost;
+        player.Died -= OnDeath;
+    }
+
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        LevelManager.Instance.OnLevelsReady -= OnLevelsReady;
-        LevelManager.Instance.OnLevelsReady += OnLevelsReady;
-        LevelManager.Instance.Initialize();
-        UIManager.Instance.Initialize();
+        StartRun(levels.Build());
+        ui.Initialize();
     }
-    private void OnLevelsReady()
+
+    // the player and the camera begin at the first level of the run
+    private void StartRun(LevelStart start)
     {
-        LevelManager.Instance.OnLevelsReady -= OnLevelsReady;
+        playerSpawner.SpawnAt(start.SpawnPosition);
 
-        PlayerManager.Instance.Initialize(LevelManager.Instance.FirstLevelSpawnPos);
-
-        CameraManager.Instance.Initialize(
-        LevelManager.Instance.FirstLevelCameraCenter,
-        LevelManager.Instance.FirstLevelLeftOffset,
-        LevelManager.Instance.FirstLevelRightOffset,
-        PlayerManager.Instance.PlayerTransform
-        );
+        cameraControl.Initialize(
+            start.CameraCenter,
+            start.CameraLeftOffset,
+            start.CameraRightOffset,
+            player.Current);
     }
-    //absolutely need to be rewritten 
+
+    // the next run starts with the level the player failed on in the second slot
+    private void OnRunLost() => lastFailIndex = levels.RegularLevelIndexAt(player.Position.y);
+
     public void OnDeath()
     {
-        OnPlayerDeath?.Invoke();
-        int totalCheckpoints = LevelManager.Instance.TotalCheckpoints;
-        Debug.Log("total --"+totalCheckpoints);
-        if (totalCheckpoints >= gameConfig.progressSaveCheckpoint)
-        {
-            //LevelManager.Instance.ComputeCurrentLevelIndex();
-            Debug.Log($"total {totalCheckpoints}, raise on game lose");
-            UIEvents.RaiseOnGameLose();
-            return;
-        }
-        deathsAtCurrentStage++;
-        if (deathsAtCurrentStage >= gameConfig.maxDeathsBeforeFullRestart)
-        {
-            UIEvents.RaiseOnGameLose();
-            return;
-        }
-        ReplayGame();
-
+        cameraControl.PlayerDied();
+        // the flow answers with RespawnRequested, or tells the UI the run is lost
+        reports?.ReportPlayerDeath(score.Checkpoints);
     }
 
     public void ReplayGame()
@@ -93,12 +120,9 @@ public class GameManager : SingletonGame<GameManager>
     }
     public void RestartRun()
     {
-        deathsAtCurrentStage = 0;
-
-        LevelManager.Instance.OnLevelsReady -= OnLevelsReady;
-        LevelManager.Instance.OnLevelsReady += OnLevelsReady;
-        LevelManager.Instance.Initialize(lastFailIndex);
-        OnReplay?.Invoke(PlayerManager.Instance.PlayerTransform);
+        scoreControl.ResetRun();
+        StartRun(levels.Build(lastFailIndex));
+        cameraControl.Replay(player.Current);
         lastFailIndex = -1;
     }
 
@@ -106,31 +130,14 @@ public class GameManager : SingletonGame<GameManager>
     {
         SceneManager.LoadScene(0);
     }
-    private void OnPause()
-    {
-        currentState = CurrentState.Paused;
-        Time.timeScale = 0f;
-    }
-    private void OnContinue()
-    {
-        Time.timeScale = 1f;
-        currentState = CurrentState.Playing;
-    }
     private IEnumerator RespawnDelay()
     {
-        UIManager.Instance.SetHighestScore(LevelManager.Instance.TotalCheckpoints);
-        UIManager.Instance.SetScore("0");
-        CheckpointManager.Instance.RaiseOnReplay();
-        LevelManager.Instance.TotalCheckpoints = 0;
+        // saves the run's score, shows 0 and arms every checkpoint again
+        scoreControl.ResetRun();
         yield return new WaitForSeconds(0.8f);
-        PlayerManager.Instance.Spawn();
-        RaiseOnReplayCamera(PlayerManager.Instance.PlayerTransform);
-        UIEvents.RaiseOnReplay();
+        playerSpawner.Respawn();
+        cameraControl.Replay(player.Current);
+        respawnCoroutine = null;
+        reports.ReportRespawned();
     }
-}
-public enum CurrentState
-{
-    Playing,
-    Paused,
-    End,
 }

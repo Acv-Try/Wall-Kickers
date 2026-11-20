@@ -1,7 +1,7 @@
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
-public class MovingObstacle : MonoBehaviour
+public class MovingObstacle : MonoBehaviour, IReversibleMover
 {
 
     [SerializeField] Transform[] waypoints;
@@ -9,10 +9,18 @@ public class MovingObstacle : MonoBehaviour
     [SerializeField] float WaitTime = 1f;
     [SerializeField] bool StopOnFirstAndOnLastPoint = true;
     [SerializeField] bool MoveByCurve = false;
+    [Tooltip("Start at the last waypoint and move back towards the first. The workbench sets this.")]
+    [SerializeField] bool reversed;
 
     Rigidbody2D rb;
 
     int currentWaypoint = 0;
+
+    public bool Reversed { get => reversed; set => reversed = value; }
+
+    public Vector2 TravelDirection => waypoints == null || waypoints.Length < 2
+        ? Vector2.zero
+        : (Vector2)(waypoints[waypoints.Length - 1].position - waypoints[0].position);
     void Start()
     {
         rb = GetComponent<Rigidbody2D>();
@@ -27,6 +35,14 @@ public class MovingObstacle : MonoBehaviour
             {
                 Points.Add(waypoint.position);
             }
+        }
+
+        // the same path walked from the other end: start on its last point
+        if (reversed && Points.Count > 0)
+        {
+            Points.Reverse();
+            rb.position = Points[0];
+            transform.position = Points[0];
         }
     }
 
@@ -104,23 +120,36 @@ public class MovingObstacle : MonoBehaviour
 
     public List<Vector2> Points = new List<Vector2>();
 
+    const int CurveResolution = 25;
+
+    bool HasCurve => MoveByCurve && waypoints.Length >= 3;
+
+    Vector2 CurvePoint(float t) =>
+        Mathf.Pow(1 - t, 2) * (Vector2)waypoints[0].position +
+        2 * (1 - t) * t * (Vector2)waypoints[1].position +
+        Mathf.Pow(t, 2) * (Vector2)waypoints[2].position;
+
+    public void GetPath(List<Vector2> points)
+    {
+        if (waypoints == null) return;
+        if (HasCurve)
+        {
+            for (int i = 0; i <= CurveResolution; i++)
+                points.Add(CurvePoint(i / (float)CurveResolution));
+        }
+        else
+        {
+            foreach (Transform waypoint in waypoints)
+                points.Add(waypoint.position);
+        }
+    }
+
     void GenerateCurvePoints()
     {
         Points.Clear();
 
-        int resolution = 25;
-
-        for (int i = 0; i <= resolution; i++)
-        {
-            float t = i / (float)resolution;
-
-            Vector2 pos =
-                Mathf.Pow(1 - t, 2) * (Vector2)waypoints[0].position +
-                2 * (1 - t) * t * (Vector2)waypoints[1].position +
-                Mathf.Pow(t, 2) * (Vector2)waypoints[2].position;
-
-            Points.Add(pos);
-        }
+        for (int i = 0; i <= CurveResolution; i++)
+            Points.Add(CurvePoint(i / (float)CurveResolution));
     }
 
 }

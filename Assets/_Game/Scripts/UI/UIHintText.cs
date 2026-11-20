@@ -4,7 +4,7 @@ using TMPro;
 using Unity.Cinemachine;
 using UnityEngine;
 
-public class UIHintText : MonoBehaviour
+public class UIHintText : MonoBehaviour, IInjectable<IGameFlowEvents>
 {
     [SerializeField] private string hintText;
     [SerializeField] private float fadeDuration;
@@ -15,20 +15,30 @@ public class UIHintText : MonoBehaviour
     private int targetAlpha;
     private bool enter = false;
     private Coroutine fadeRoutine;
+    private IGameFlowEvents flow;
     private void Awake()
     {
         textMesh = GetComponent<TextMeshProUGUI>();
         textMesh.text = hintText;
+        // a hint is only something to read: it must not swallow the taps that land on it
+        textMesh.raycastTarget = false;
         textMesh.color = new Color(textMesh.color.r, textMesh.color.g, textMesh.color.b, initialAlpha);
         targetAlpha = GetTargetAlpha(initialAlpha);
         fadeRoutine = null;
-
-        UIEvents.OnReplay -= OnReplay;
-        UIEvents.OnReplay += OnReplay;
+    }
+    // called by the level spawner right after this hint is created
+    public void Inject(IGameFlowEvents flow)
+    {
+        if (this.flow != null) this.flow.Respawned -= OnReplay;
+        this.flow = flow;
+        flow.Respawned += OnReplay;
+    }
+    private void OnDestroy()
+    {
+        if (flow != null) flow.Respawned -= OnReplay;
     }
     private void OnReplay()
     {
-        Debug.Log("enter");
         if (enter == false) return;
         enter = false;
         FadeTo();

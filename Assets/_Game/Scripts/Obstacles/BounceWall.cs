@@ -10,27 +10,27 @@ public class BounceWall : BaseWall
     {
         Initialize();
     }
-    public override void Touched(PlayerController player)
+    public override void Touched(IWallRider player)
     {
         base.Touched(player);
         PlayLandAudio(EType_Gameplay_SFX.Land_Wall_Bounce);
         player.JumpFromBounce();
 
 
-        if(player.transform.position.y > HighestPoint.position.y)
+        if(player.Position.y > HighestPoint.position.y)
         {
           Animation(HighestPoint.position.y);  
         }
-        else if(player.transform.position.y < LowerPoint.position.y)
+        else if(player.Position.y < LowerPoint.position.y)
         {
              Animation(LowerPoint.position.y);  
         }
         else
         {
-            Animation(player.transform.position.y);   
+            Animation(player.Position.y);   
         }
     }
-    public override void Left(PlayerController player)
+    public override void Left(IWallRider player)
     {
         base.Left(player);
     }

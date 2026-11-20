@@ -1,7 +1,8 @@
 using TMPro;
 using UnityEngine;
 
-public class CheckpointWall : MonoBehaviour
+/// <summary>The wall at the end of a level. Landing on it (or skipping past it) is a checkpoint.</summary>
+public class CheckpointWall : MonoBehaviour, IInjectable<IScoreReports>, IInjectable<IScoreEvents>
 {
     [SerializeField] private Level parentLevel;
     [SerializeField] private TextMeshProUGUI checkpointText;
@@ -9,12 +10,22 @@ public class CheckpointWall : MonoBehaviour
 
     private static string animationName = "PlayerIsOn";
     bool inactive = false;
-    private void Start()
-    {
-        CheckpointManager.Instance.OnReplay -= OnReplay;
-        CheckpointManager.Instance.OnReplay += OnReplay;
+    private IScoreReports score;
+    private IScoreEvents scoreEvents;
 
-        //>>>
+    // called by the level spawner right after this wall is created
+    public void Inject(IScoreReports service) => score = service;
+
+    public void Inject(IScoreEvents service)
+    {
+        if (scoreEvents != null) scoreEvents.RunReset -= OnRunReset;
+        scoreEvents = service;
+        scoreEvents.RunReset += OnRunReset;
+    }
+
+    private void OnDestroy()
+    {
+        if (scoreEvents != null) scoreEvents.RunReset -= OnRunReset;
     }
 
     private void OnCollisionEnter2D(Collision2D collision)
@@ -26,9 +37,8 @@ public class CheckpointWall : MonoBehaviour
     }
     public void SetCheckPointText(int value) => checkpointText.text = value.ToString();
 
-    private void OnReplay() => inactive = false;
+    private void OnRunReset(int finalCheckpoints) => inactive = false;
 
-    //>>>
     public void CompleteViaSkip()
     {
         if (inactive) return;
@@ -37,7 +47,7 @@ public class CheckpointWall : MonoBehaviour
     private void Complete()
     {
         parentLevel.IncreaseCount();
-        CheckpointManager.Instance.ScoreCompute();
+        score.ReportCheckpoint();
         animator.SetTrigger(animationName);
         inactive = true;
     }

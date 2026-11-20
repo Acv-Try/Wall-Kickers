@@ -6,11 +6,11 @@ public class DefaultWall : BaseWall
     {
         Initialize();
     }
-    public override void Touched(PlayerController player)
+    public override void Touched(IWallRider player)
     {
         base.Touched(player);
         PlayLandAudio(EType_Gameplay_SFX.Land_Wall_Wood);
         //PlayerManager.Instance.PlayLandAudio();
     }
-    public override void Left(PlayerController player) { base.Left(player); }
+    public override void Left(IWallRider player) { base.Left(player); }
 }

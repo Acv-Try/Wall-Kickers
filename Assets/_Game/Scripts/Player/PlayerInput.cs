@@ -4,17 +4,17 @@ using UnityEngine.InputSystem.EnhancedTouch;
 using UnityEngine.EventSystems;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
-public interface IPlayerInput
-{
-    public event Action OnTouchBegan;
-    public event Action OnTouchHeld;
-    public event Action OnFirstTouch;
-}
-public class PlayerInput : MonoBehaviour//, IPlayerInput
+/// <summary>Reads touches and passes them to the player controller.</summary>
+public class PlayerInput : MonoBehaviour, IInjectable<IGameFlowEvents>, IInjectable<IGameFlowReports>
 {
     bool firstClick = true;
 
-    private IPlayerController playerController;
+    private IJumpInput playerController;
+    private IGameFlowEvents flow;
+    private IGameFlowReports flowReports;
+
+    public void Inject(IGameFlowEvents service) => flow = service;
+    public void Inject(IGameFlowReports service) => flowReports = service;
 
     private void OnEnable()
     {
@@ -27,11 +27,11 @@ public class PlayerInput : MonoBehaviour//, IPlayerInput
     }
     private void Start()
     {
-        playerController = gameObject.GetComponent<IPlayerController>();
+        playerController = gameObject.GetComponent<IJumpInput>();
     }
     private void Update()
     {
-        if (GameManager.Instance.CurrentState == CurrentState.Paused) return;
+        if (flow != null && flow.Phase == GamePhase.Paused) return;
         // For Testing
         //if (Input.GetMouseButtonDown(0))
         //{
@@ -39,7 +39,7 @@ public class PlayerInput : MonoBehaviour//, IPlayerInput
         //    {
         //        firstClick = false;
         //        //OnFirstTouch?.Invoke();
-        //        PlayerEvents.RaiseOnFirstTouch();
+        //        flowReports?.ReportFirstTouch();
         //    }
         //    //OnTouchBegan?.Invoke();
         //    playerController.HandleTouchBegan();
@@ -61,8 +61,7 @@ public class PlayerInput : MonoBehaviour//, IPlayerInput
             if (firstClick == true)
             {
                 firstClick = false;
-                //OnFirstTouch?.Invoke();
-                PlayerEvents.RaiseOnFirstTouch();
+                flowReports?.ReportFirstTouch();
             }
             //OnTouchBegan?.Invoke();
             playerController.HandleTouchBegan();

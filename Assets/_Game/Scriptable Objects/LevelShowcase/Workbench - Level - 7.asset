@@ -1,0 +1,78 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8a790c37ea36104db6b773b097c6b5b, type: 3}
+  m_Name: Workbench - Level - 7
+  m_EditorClassIdentifier: Assembly-CSharp::LevelWorkbench
+  source: {fileID: 11400000, guid: ad8dcf88cdf30434490a78a1b0cebd67, type: 2}
+  catalog: {fileID: 11400000, guid: 1a26ab34030da824bab1534fd33fee41, type: 2}
+  levelTemplate: {fileID: 1674735932664368479, guid: 1d0bf639231424944bed603276d525c8, type: 3}
+  cellSize: {x: 1, y: 1}
+  placements:
+  - cell: {x: 0, y: 0}
+    position: {x: 4, y: 32.666668}
+    free: 1
+    flipped: 0
+    reversed: 0
+    kindId: End wall
+    prefab: {fileID: 1885373553365620728, guid: a751a08551ae9f94d91e4fde0566cfa6, type: 3}
+  - cell: {x: 0, y: 0}
+    position: {x: 4, y: 4.7933335}
+    free: 1
+    flipped: 0
+    reversed: 0
+    kindId: Wood wall
+    prefab: {fileID: 2122046418987243646, guid: 8f09d6d58e1ad9f4fb08e325cd78b0fd, type: 3}
+  - cell: {x: 0, y: 0}
+    position: {x: 9.394445, y: 11.160002}
+    free: 1
+    flipped: 0
+    reversed: 0
+    kindId: Spikes
+    prefab: {fileID: 2457124239673085744, guid: 7b8d641a951e41348b3339ca32596b51, type: 3}
+  - cell: {x: 0, y: 0}
+    position: {x: 7.611111, y: 18.960001}
+    free: 1
+    flipped: 0
+    reversed: 1
+    kindId: Moving wall
+    prefab: {fileID: 3942214486816480421, guid: a0fc17ab935338b4ea0990ab2ec2ef48, type: 3}
+  - cell: {x: 0, y: 0}
+    position: {x: 9.32778, y: 26.19889}
+    free: 1
+    flipped: 0
+    reversed: 0
+    kindId: Spikes
+    prefab: {fileID: 8759499121505562164, guid: c2668488e1fd72343bfacaf6a34dfc98, type: 3}
+  - cell: {x: 0, y: 0}
+    position: {x: 4, y: 29.304455}
+    free: 1
+    flipped: 0
+    reversed: 0
+    kindId: Wood wall
+    prefab: {fileID: 5613233826480900083, guid: feee06a02935a7f439b9da1e0c7ea227, type: 3}
+  checkpointBottomMargin: 1
+  checkpointTopMargin: 1
+  includeCameraCheckpoints: 1
+  cameraSettings:
+    centerShiftCells: 3
+    widthChangeCells: 4
+    minRowsBetween: 6
+    marginCells: 0
+    halfWidthScale: 1
+  levelName: Level_7
+  outputFolder: Assets/_Game/Prefabs/Level/Levels
+  overwrite: 1
+  screenshot: {fileID: 0}
+  orthographicSize: 12
+  screenshotScale: 1
+  screenshotOffset: {x: 0, y: 0}
+  screenshotAlpha: 0.5

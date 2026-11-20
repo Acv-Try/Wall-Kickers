@@ -17,13 +17,13 @@ public class DisappearingWall : BaseWall
 
         Initialize();
     }
-    public override void Left(PlayerController player)
+    public override void Left(IWallRider player)
     {
         base.Left(player);
         timerRoutine = StartCoroutine(Timer());
     }
 
-    public override void Touched(PlayerController player)
+    public override void Touched(IWallRider player)
     {
         base.Touched(player);
         PlayLandAudio(EType_Gameplay_SFX.Land_Wall_Crumble);

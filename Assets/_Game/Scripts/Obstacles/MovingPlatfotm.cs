@@ -1,14 +1,14 @@
 public class MovingPlatform : BaseWall
 {
-    public override void Touched(PlayerController player)
+    public override void Touched(IWallRider player)
     {
         base.Touched(player);
-        player.transform.SetParent(transform);
+        player.SetCarrier(transform);
     }
 
-    public override void Left(PlayerController player)
+    public override void Left(IWallRider player)
     {
         base.Left(player);
-        player.transform.SetParent(null);
+        player.SetCarrier(null);
     }
 }

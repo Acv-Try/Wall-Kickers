@@ -14,6 +14,11 @@ public class Level : MonoBehaviour
     //>>>
     [SerializeField] private BaseWall firstWall;
     [SerializeField] private int countPointsPerLevel = 9;
+    [Header("Score checkpoint placement")]
+    [Tooltip("Distance from the bottom marker to the first score checkpoint.")]
+    [SerializeField] private float checkpointBottomMargin = 1f;
+    [Tooltip("Distance from the end wall (the last checkpoint) down to the ninth score checkpoint.")]
+    [SerializeField] private float checkpointTopMargin = 1f;
 
 
     private bool firstWallOccupied;
@@ -25,6 +30,9 @@ public class Level : MonoBehaviour
     public int SourceIndex { get; set; } = -1;
     public int CheckpointsCount { get; private set; } = 0;
 
+    public int CountPointsPerLevel => countPointsPerLevel;
+    public float CheckpointBottomMargin => checkpointBottomMargin;
+    public float CheckpointTopMargin => checkpointTopMargin;
     public bool IsFirstWallOccupied => firstWallOccupied;
     public bool IsCheckpointSkipped => CheckpointsCount >= countPointsPerLevel;
     public float InitialLeftOffset => initialLeftOffset;
@@ -56,11 +64,11 @@ public class Level : MonoBehaviour
     public void ResetCheckpointsCount() { CheckpointsCount = 0; }
     public void ClearFirstWallSignal() => firstWallOccupied = false;
 
-    private void HandleFirstWallTouched(PlayerController player)
+    private void HandleFirstWallTouched(IWallRider player)
     {
         firstWallOccupied = true;
         OnFirstWallEntered?.Invoke(this);
      }
-    private void HandleFirstWallLeft(PlayerController player) => firstWallOccupied = false;
+    private void HandleFirstWallLeft(IWallRider player) => firstWallOccupied = false;
     
 }

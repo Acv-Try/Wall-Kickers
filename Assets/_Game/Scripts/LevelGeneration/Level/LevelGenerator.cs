@@ -3,6 +3,9 @@ using UnityEngine;
 public class LevelGenerator : MonoBehaviour
 {
     [SerializeField] private BackgroundGenerator backgroundGenerator;
+    private ISpawnInitializer spawnInitializer;
+
+    public void Construct(ISpawnInitializer spawnInitializer) => this.spawnInitializer = spawnInitializer;
 
     public Level SpawnLevel(Level level, Vector3Int origin)
     {
@@ -17,6 +20,7 @@ public class LevelGenerator : MonoBehaviour
             transform
         );
         instance.Origin = origin;
+        spawnInitializer?.Initialize(instance.gameObject);
 
         return instance;
     }

@@ -1,11 +1,16 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 
-public class UIManager : MonoBehaviour
+/// <summary>
+/// The view of the in-game UI. It owns the scene references (buttons, texts, animations),
+/// forwards clicks to GameUiViewModel and renders whatever the view model exposes.
+/// GameInstaller hands in the game flow; the view model is built from it in Initialize.
+/// </summary>
+public class UIManager : MonoBehaviour, IUiLifecycle
 {
     [SerializeField] UIAnimations UIAnimations;
-
 
     [SerializeField]
     private Button
@@ -15,124 +20,122 @@ public class UIManager : MonoBehaviour
         B_Settings_PauseMenu,
         B_CloseSettings_PauseMenu,
         B_Mute;
-    //B_GameAudio_PauseMenu,
-    //B_GameAudio_SettingsMenu;
     [SerializeField] private TextMeshProUGUI TMP_Score, TMP_HighestScore;
 
-    private int highestScore = 0;
-    //private bool isGameStarted = false;
-    private Coroutine coroutine;
-    private SoundData soundData;
-    #region Singleton
-    private static UIManager _instance;
-    public static UIManager Instance
+    private GameUiViewModel viewModel;
+    private IGameSignals gameSignals;
+    private IGameCommands gameCommands;
+    private IScoreEvents scoreEvents;
+    private IUiSound uiSound;
+    private IMuteSwitch muteSwitch;
+    private UiScreen shownScreen = UiScreen.MainMenu;
+    private readonly System.Collections.Generic.List<(Button button, UnityAction action)> clickBindings = new();
+
+    private void OnDestroy()
     {
-        get
-        {
-            if (_instance == null)
-            {
-                _instance = FindFirstObjectByType<UIManager>();
-                if (_instance == null)
-                {
-                    Debug.LogWarning($"UIManager is not found in the scene!");
-                }
-            }
-            return _instance;
-        }
+        Teardown();
     }
 
-    private void Awake()
+    public void Construct(IGameSignals signals, IGameCommands commands, IScoreEvents score, IUiSound sound, IMuteSwitch mute)
     {
-        if (_instance != null && _instance != this)
-        {
-            Destroy(gameObject);
-            return;
-        }
-
-        _instance = this;
-
+        gameSignals = signals;
+        gameCommands = commands;
+        scoreEvents = score;
+        uiSound = sound;
+        muteSwitch = mute;
     }
-    #endregion
 
     public void Initialize()
     {
-        Init();
-        //PlayerManager.Instance.Input.OnFirstTouch -= OnStart;
-        //PlayerManager.Instance.Input.OnFirstTouch += OnStart;
-        PlayerEvents.OnFirstTouch -= OnStart;
-        PlayerEvents.OnFirstTouch += OnStart;
-        UIEvents.OnGameLose -= OnGameLose;
-        UIEvents.OnGameLose += OnGameLose;
-    }
+        Teardown();
 
-
-    private void Init()
-    {
-        soundData = AudioManager.Instance.GetSoundData(EType_SourceDataType.UI);
-        highestScore = PlayerPrefs.GetInt("HighestScore", 1);
-        TMP_HighestScore.text = highestScore.ToString();
-        UIAnimations.OnGameLaunch();
-        ResetListeners();
-        B_Pause.onClick.AddListener(CallOnPauseEvent);
-        B_Pause.onClick.AddListener(UIAnimations.OnPause);
-        B_Pause.onClick.AddListener(() => PlayUIClickSound(EType_UI_SFX.Icons));
-
-        B_PlayPauseMenu.onClick.AddListener(CallOnContinueEvent);
-        B_PlayPauseMenu.onClick.AddListener(UIAnimations.OnContinue);
-        B_PlayPauseMenu.onClick.AddListener(() => PlayUIClickSound(EType_UI_SFX.Start_Button));
-        
-        B_PlayLoseMenu.onClick.AddListener(CallOnRestartEvent);
-        B_PlayLoseMenu.onClick.AddListener(UIAnimations.OnRestart);
-        B_PlayLoseMenu.onClick.AddListener(() => PlayUIClickSound(EType_UI_SFX.Start_Button));
-
-        B_CloseSettings_PauseMenu.onClick.AddListener(UIAnimations.OpenSettingsFromPauseMenu);
-        B_CloseSettings_PauseMenu.onClick.AddListener(() => PlayUIClickSound(EType_UI_SFX.Icons));
-
-
-        B_Mute.onClick.AddListener(() => PlayUIClickSound(EType_UI_SFX.Audio_Button_Off));
-        B_Mute.onClick.AddListener(CallMuteEvent);
-        B_Mute.onClick.AddListener(UIAnimations.OnMute);
-    }
-    private void ResetListeners()
-    {
-        B_Pause.onClick.RemoveAllListeners();
-        B_PlayPauseMenu.onClick.RemoveAllListeners();
-    }
-    private void OnStart()
-    {
-        SetScore("0");
-        B_Pause.interactable = true;
-        SetHighestScore(highestScore);
-        UIAnimations.OnStart();
-        UIEvents.RaiseOnGameLaunch();
-    }
-    public void OnGameLose()
-    {
-        Debug.Log("called on game lose");
-        B_Pause.interactable = false;
-        UIAnimations.OnLose();
-    }
-
-    public void SetScore(string value)
-    {
-        TMP_Score.text = value;
-    }
-    public void SetHighestScore(int score)
-    {
-        if (score > highestScore)
+        if (gameSignals == null || gameCommands == null || scoreEvents == null || uiSound == null || muteSwitch == null)
         {
-            PlayerPrefs.SetInt("HighestScore", score);
-            string value = score.ToString();
-            TMP_HighestScore.text = value;
+            Debug.LogError("UIManager has no game flow. Add a GameInstaller component to the scene.", this);
+            return;
         }
 
+        viewModel = new GameUiViewModel(
+            gameSignals,
+            gameCommands,
+            uiSound,
+            muteSwitch,
+            scoreEvents,
+            new ScoreModel(new PlayerPrefsHighScoreStore()));
+
+        shownScreen = UiScreen.MainMenu;
+        UIAnimations.OnGameLaunch();
+
+        viewModel.ScoreText.Bind(OnScoreText);
+        viewModel.HighScoreText.Bind(OnHighScoreText);
+        viewModel.PauseEnabled.Bind(OnPauseEnabled);
+        viewModel.Screen.Changed += OnScreenChanged;
+
+        BindClick(B_Pause, viewModel.Pause);
+        BindClick(B_PlayPauseMenu, viewModel.Continue);
+        BindClick(B_PlayLoseMenu, viewModel.Restart);
+        BindClick(B_CloseSettings_PauseMenu, viewModel.OpenSettings);
+        BindClick(B_Mute, viewModel.ToggleMute);
+        BindClick(B_Mute, UIAnimations.OnMute);
     }
-    private void CallMuteEvent() => AudioManager.Instance.RaiseOnMute();
-    private void CallOnContinueEvent() => UIEvents.RaiseOnContinue();
-    private void CallOnPauseEvent() => UIEvents.RaiseOnPause();
-    private void CallOnRestartEvent() => UIEvents.RaiseOnRestart();
-    private void PlayUIClickSound(EType_UI_SFX type)
+
+    #region Binding
+    private void BindClick(Button button, UnityAction action)
     {
-        AudioManager.Instance.Play(soundData, type);
+        button.onClick.AddListener(action);
+        clickBindings.Add((button, action));
     }
-} 
+
+    private void Teardown()
+    {
+        foreach (var (button, action) in clickBindings)
+        {
+            if (button != null)
+                button.onClick.RemoveListener(action);
+        }
+        clickBindings.Clear();
+
+        if (viewModel != null)
+        {
+            viewModel.ScoreText.Unbind(OnScoreText);
+            viewModel.HighScoreText.Unbind(OnHighScoreText);
+            viewModel.PauseEnabled.Unbind(OnPauseEnabled);
+            viewModel.Screen.Changed -= OnScreenChanged;
+            viewModel.Dispose();
+            viewModel = null;
+        }
+    }
+
+    private void OnScoreText(string text) => TMP_Score.text = text;
+    private void OnHighScoreText(string text) => TMP_HighestScore.text = text;
+    private void OnPauseEnabled(bool enabled) => B_Pause.interactable = enabled;
+
+    private void OnScreenChanged(UiScreen screen)
+    {
+        UiScreen previous = shownScreen;
+        shownScreen = screen;
+
+        switch (screen)
+        {
+            case UiScreen.Playing when previous == UiScreen.MainMenu:
+                UIAnimations.OnStart();
+                break;
+            case UiScreen.Playing when previous == UiScreen.Paused:
+                UIAnimations.OnContinue();
+                break;
+            case UiScreen.Paused:
+                UIAnimations.OnPause();
+                break;
+            case UiScreen.Settings:
+                UIAnimations.OpenSettingsFromPauseMenu();
+                break;
+            case UiScreen.Lost:
+                UIAnimations.OnLose();
+                break;
+            case UiScreen.MainMenu:
+                UIAnimations.OnRestart();
+                break;
+        }
+    }
+    #endregion
+}

@@ -8,7 +8,7 @@
 //    SpriteRenderer sr;
 //    bool IsElectro;
 //    [SerializeField] TMP_Text TimerText;
-//    public override void Staying(PlayerController player)
+//    public override void Staying(IWallRider player)
 //    {
 //        if (IsElectro)
 //        {

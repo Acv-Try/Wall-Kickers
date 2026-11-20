@@ -19,10 +19,15 @@ public class CameraController : MonoBehaviour
     [SerializeField] private float shakeStrength;
     [SerializeField] private int shakeVibrato;
     [SerializeField] private float shakeRandomness;
+    // player half height plus the deadline's half height, with some room
+    private const float DeadlineClearance = 1.5f;
     private bool canMove = true;
     private bool isReturning;
     private float lastBoxCentreX;
     private float lookAheadOffset;
+    private ICameraBounds box;
+
+    public void Construct(ICameraBounds box) => this.box = box;
 
     private void Start()
     {
@@ -44,45 +49,37 @@ public class CameraController : MonoBehaviour
     public void PauseMovement() => canMove = false;
     public void ResumeMovement() => canMove = true;
     public void StartReturning() => isReturning = true;
+    public void StopReturning() => isReturning = false;
     public void HideDeadline() => deathLine.SetActive(false);
     public void ShowDeadline() => deathLine.SetActive(true);
+
+    /// <summary>
+    /// True when the deadline sits far enough below the given height that showing it cannot
+    /// kill a player standing there. The deadline is a child of the camera, so while the camera
+    /// is still coming back down it can be above the respawned player.
+    /// </summary>
+    public bool IsDeadlineClearOf(float playerY) => deathLine.transform.position.y < playerY - DeadlineClearance;
     public void Shake() => transform.DOShakePosition(shakeDuration, shakeStrength, shakeVibrato, shakeRandomness);
 
     public void ResetLookAhead()
     {
-        lastBoxCentreX = CameraBox.Instance.CenterX;
+        lastBoxCentreX = box.CenterX;
         lookAheadOffset = 0f;
     }
-    //public IEnumerator ReturnToCenter()
-    //{
-    //    CameraManager.Instance.SetState(CameraState.Returning);
-    //    var target = new Vector3(CameraBox.Instance.CenterX, CameraBox.Instance.CenterY, -10f);
-    //    while (CameraManager.Instance.State == CameraState.Returning && Vector3.Distance(transform.position, target) > 0.05f)
-    //    {
-    //        //transform.position = Vector3.Lerp(transform.position, target, returningSpeed * Time.deltaTime);
-    //        yield return null;
-    //    }
-    //    if (CameraManager.Instance.State == CameraState.Returning)
-    //    {
-    //        transform.position = target;
-    //        CameraManager.Instance.SetState(CameraState.Frozen);
-    //    }
-
-    //}
     public bool HasReachedTarget
     {
         get
         {
-            var target = new Vector3(CameraBox.Instance.CenterX, CameraBox.Instance.CenterY, -10f);
+            var target = new Vector3(box.CenterX, box.CenterY, -10f);
             return Vector3.Distance(transform.position, target) < 0.05f;
         }
     }
     private void Update()
     {
         if (!canMove) return;
-        LookAheadOffset(CameraBox.Instance.CenterX);
+        LookAheadOffset(box.CenterX);
         
-        FollowBox(CameraBox.Instance.CenterX, CameraBox.Instance.CenterY);
+        FollowBox(box.CenterX, box.CenterY);
     }
     private void LookAheadOffset(float centerX)
     {
