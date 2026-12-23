@@ -90,9 +90,9 @@ MonoBehaviour:
     kindId: Wood wall
     prefab: {fileID: 866118990539278424, guid: b91804c7eaac989459db8aba8a4a29da, type: 3}
   - cell: {x: 0, y: 0}
-    position: {x: 1.174743, y: 14.753304}
+    position: {x: 1.1247431, y: 14.753304}
     free: 1
-    flipped: 1
+    flipped: 0
     reversed: 0
     stretch: {x: 0, y: 0}
     kindId: Spikes
