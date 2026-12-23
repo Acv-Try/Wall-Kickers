@@ -10,6 +10,8 @@ public class CameraController : MonoBehaviour
 
     [SerializeField] private float followingSpeed;
     [SerializeField] private float returningSpeed;
+    [Tooltip("Seconds the camera takes to build up to its follow speed when it starts following.")]
+    [SerializeField] private float followEaseDuration = 1.2f;
     [SerializeField] private float lookAheadAmount;
     [SerializeField] private float lookAheadLerpSpeed;
     [SerializeField] private GameObject deathLine;
@@ -25,6 +27,8 @@ public class CameraController : MonoBehaviour
     private bool isReturning;
     private float lastBoxCentreX;
     private float lookAheadOffset;
+    // time since following started; starts out finished so nothing else is slowed down
+    private float followEaseTime = float.MaxValue;
     private ICameraBounds box;
 
     public void Construct(ICameraBounds box) => this.box = box;
@@ -50,6 +54,8 @@ public class CameraController : MonoBehaviour
     public void ResumeMovement() => canMove = true;
     public void StartReturning() => isReturning = true;
     public void StopReturning() => isReturning = false;
+    /// <summary>The camera starts from a standstill and speeds up instead of jumping into motion.</summary>
+    public void EaseIntoFollow() => followEaseTime = 0f;
     public void HideDeadline() => deathLine.SetActive(false);
     public void ShowDeadline() => deathLine.SetActive(true);
 
@@ -96,7 +102,7 @@ public class CameraController : MonoBehaviour
     }
     private void FollowBox(float centerX, float centerY)
     {
-        float speed = isReturning ? returningSpeed : followingSpeed;
+        float speed = isReturning ? returningSpeed : followingSpeed * FollowEase();
         float x = centerX + lookAheadOffset;
         float y = centerY;
         transform.position = Vector3.Lerp(
@@ -104,5 +110,11 @@ public class CameraController : MonoBehaviour
             new Vector3(x, y, -10f),
             speed * Time.deltaTime
         );
+    }
+    private float FollowEase()
+    {
+        if (followEaseTime >= followEaseDuration) return 1f;
+        followEaseTime += Time.deltaTime;
+        return Mathf.SmoothStep(0f, 1f, followEaseTime / followEaseDuration);
     }
 }

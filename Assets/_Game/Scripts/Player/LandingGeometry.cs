@@ -22,6 +22,17 @@ public static class LandingGeometry
         target = new Vector2(hangX, hangY);
     }
 
+    /// <summary>
+    /// True when the player is next to the wall on the given side of it (-1 left, 1 right): its
+    /// middle is past that face and the two share some height.
+    /// </summary>
+    public static bool IsBesideWall(Bounds player, Bounds wall, sbyte side)
+    {
+        bool pastFace = (player.center.x - wall.center.x) * side >= wall.extents.x;
+        bool sharesHeight = player.max.y > wall.min.y && player.min.y < wall.max.y;
+        return pastFace && sharesHeight;
+    }
+
     /// <summary>Standing on the top of a floor at the given x.</summary>
     public static Vector2 StandOnFloor(Bounds floor, float playerX, float playerHalfHeight) =>
         new Vector2(playerX, floor.max.y + playerHalfHeight);

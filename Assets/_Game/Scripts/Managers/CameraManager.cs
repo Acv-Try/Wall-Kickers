@@ -39,7 +39,12 @@ public class CameraManager : MonoBehaviour, ICameraControl, ICameraRig, ICameraS
 
     public void SetState(CameraState newState) => State = newState;
 
-    public void StartFollowing() => SetState(CameraState.Following);
+    public void StartFollowing()
+    {
+        if (State == CameraState.Following) return;
+        controller.EaseIntoFollow();
+        SetState(CameraState.Following);
+    }
 
     public void SetBounds(Vector3 center, float leftOffset, float rightOffset)
     {

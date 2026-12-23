@@ -18,10 +18,11 @@ MonoBehaviour:
   cellSize: {x: 1, y: 1}
   placements:
   - cell: {x: 0, y: 0}
-    position: {x: 4, y: 32.666668}
+    position: {x: 4, y: 33.016663}
     free: 1
     flipped: 0
     reversed: 0
+    stretch: {x: 0, y: 0}
     kindId: End wall
     prefab: {fileID: 1885373553365620728, guid: a751a08551ae9f94d91e4fde0566cfa6, type: 3}
   - cell: {x: 0, y: 0}
@@ -29,6 +30,7 @@ MonoBehaviour:
     free: 1
     flipped: 0
     reversed: 0
+    stretch: {x: 0, y: 0}
     kindId: Wood wall
     prefab: {fileID: 2122046418987243646, guid: 8f09d6d58e1ad9f4fb08e325cd78b0fd, type: 3}
   - cell: {x: 0, y: 0}
@@ -36,6 +38,7 @@ MonoBehaviour:
     free: 1
     flipped: 0
     reversed: 0
+    stretch: {x: 0, y: 0}
     kindId: Spikes
     prefab: {fileID: 2457124239673085744, guid: 7b8d641a951e41348b3339ca32596b51, type: 3}
   - cell: {x: 0, y: 0}
@@ -43,6 +46,7 @@ MonoBehaviour:
     free: 1
     flipped: 0
     reversed: 1
+    stretch: {x: 0, y: 0}
     kindId: Moving wall
     prefab: {fileID: 3942214486816480421, guid: a0fc17ab935338b4ea0990ab2ec2ef48, type: 3}
   - cell: {x: 0, y: 0}
@@ -50,22 +54,24 @@ MonoBehaviour:
     free: 1
     flipped: 0
     reversed: 0
+    stretch: {x: 0, y: 0}
     kindId: Spikes
     prefab: {fileID: 8759499121505562164, guid: c2668488e1fd72343bfacaf6a34dfc98, type: 3}
   - cell: {x: 0, y: 0}
-    position: {x: 4, y: 29.304455}
+    position: {x: 4, y: 29.75444}
     free: 1
     flipped: 0
     reversed: 0
+    stretch: {x: 0, y: 0}
     kindId: Wood wall
-    prefab: {fileID: 5613233826480900083, guid: feee06a02935a7f439b9da1e0c7ea227, type: 3}
-  checkpointBottomMargin: 1
-  checkpointTopMargin: 1
-  includeCameraCheckpoints: 1
+    prefab: {fileID: 3446758855577565589, guid: e1f3bc02c36dace4fb85c1bae5cc107d, type: 3}
+  checkpointBottomMargin: 3
+  checkpointTopMargin: 2
+  includeCameraCheckpoints: 0
   cameraSettings:
     centerShiftCells: 3
     widthChangeCells: 4
-    minRowsBetween: 6
+    minRowsBetween: 100
     marginCells: 0
     halfWidthScale: 1
   levelName: Level_7

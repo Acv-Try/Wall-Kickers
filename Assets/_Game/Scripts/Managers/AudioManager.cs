@@ -8,7 +8,7 @@ using UnityEngine;
 /// overlap and nothing has to be handed back. Looping data (music) plays on its source
 /// directly, and an effect that must be stoppable early gets a source of its own.
 /// </summary>
-public class AudioManager : MonoBehaviour, ISfxPlayer, IMuteSwitch
+public class AudioManager : MonoBehaviour, ISfxPlayer
 {
     [SerializeField] private SoundBank soundBank;
     [SerializeField] private SourceBank sourceBank;
@@ -16,10 +16,8 @@ public class AudioManager : MonoBehaviour, ISfxPlayer, IMuteSwitch
     private readonly Dictionary<SoundData, AudioSource> sources = new Dictionary<SoundData, AudioSource>();
     private readonly Dictionary<Enum, AudioSource> trackedSources = new Dictionary<Enum, AudioSource>();
 
-    public event Action onMute;
-
-    public void RaiseOnMute() => onMute?.Invoke();
-    public void Toggle() => RaiseOnMute();
+    /// <summary>Silences or restores every sound the game plays, music included.</summary>
+    public static void SetMuted(bool muted) => AudioListener.volume = muted ? 0f : 1f;
 
     private void Awake()
     {

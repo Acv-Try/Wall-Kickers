@@ -14,8 +14,10 @@ public class LevelWorkbenchWindow : EditorWindow
     private enum Page { Walls, Camera }
 
     private const float Pad = 24f;
-    private const float PaletteWidth = 200f;
-    private const float PanelWidth = 300f;
+    // both side columns keep these widths whatever they show; long texts wrap inside them
+    private const float PaletteWidth = 260f;
+    private const float PanelWidth = 340f;
+    private const float MinGridWidth = 300f;
     private const float DefaultNudge = 0.05f;
 
     private static readonly string[] SnapLabels = { "Free", "0.05", "0.1", "0.25", "0.5", "Tile center" };
@@ -24,7 +26,7 @@ public class LevelWorkbenchWindow : EditorWindow
     private LevelWorkbench wb;
     private SerializedObject so;
 
-    private Vector2 gridScroll, panelScroll;
+    private Vector2 gridScroll, paletteScroll, panelScroll;
     private float zoom = 18f;
     private Tool tool = Tool.Place;
     private int snapIndex;
@@ -49,9 +51,26 @@ public class LevelWorkbenchWindow : EditorWindow
     [MenuItem("Tools/Level Workbench/Open Window")]
     public static void Open() => GetWindow<LevelWorkbenchWindow>("Level Workbench").Show();
 
+    private struct Columns { public Rect Palette, Grid, Panel; }
+
+    // the three columns of the Walls page, worked out from the window's size alone, never from their content
+    private Columns WallsColumns()
+    {
+        float top = EditorStyles.toolbar.fixedHeight;
+        float height = Mathf.Max(0f, position.height - top);
+        float grid = Mathf.Max(MinGridWidth, position.width - PaletteWidth - PanelWidth);
+        return new Columns
+        {
+            Palette = new Rect(0f, top, PaletteWidth, height),
+            Grid = new Rect(PaletteWidth, top, grid, height),
+            Panel = new Rect(PaletteWidth + grid, top, PanelWidth, height)
+        };
+    }
+
     private void OnEnable()
     {
         wantsMouseMove = true;
+        minSize = new Vector2(PaletteWidth + MinGridWidth + PanelWidth, 400f);
         Undo.undoRedoPerformed += OnUndoRedo;
         if (wb == null && Selection.activeObject is LevelWorkbench picked) SetWorkbench(picked);
     }
@@ -85,6 +104,9 @@ public class LevelWorkbenchWindow : EditorWindow
     #region Layout
     private void OnGUI()
     {
+        // before anything is drawn, so the clicked control sees the layout it will keep
+        if (wb != null && page == Page.Walls) DropSelectionOnOutsideClick(Event.current);
+
         DrawToolbar();
         if (wb == null)
         {
@@ -97,16 +119,40 @@ public class LevelWorkbenchWindow : EditorWindow
         if (page == Page.Walls)
         {
             HandleKeys(Event.current);
-            EditorGUILayout.BeginHorizontal();
-            DrawPalette();
-            DrawGrid();
-            DrawPanel();
-            EditorGUILayout.EndHorizontal();
+            Columns columns = WallsColumns();
+            DrawColumn(columns.Palette, ref paletteScroll, DrawPalette);
+            DrawGrid(columns.Grid);
+            DrawColumn(columns.Panel, ref panelScroll, DrawPanel);
         }
         else
         {
             DrawCameraPage();
         }
+    }
+
+    // an area with a given rectangle cannot be pushed wider by what is inside it; it only scrolls down
+    private static void DrawColumn(Rect rect, ref Vector2 scroll, System.Action content)
+    {
+        GUILayout.BeginArea(rect);
+        scroll = GUILayout.BeginScrollView(scroll, false, true, GUIStyle.none, GUI.skin.verticalScrollbar); // bar always there, so nothing narrows when it is needed
+        content();
+        GUILayout.EndScrollView();
+        GUILayout.EndArea();
+        EditorGUIUtility.labelWidth = 0f; // each column sets its own
+    }
+
+    // the selected wall stays selected only while working on it: in the grid, or in the wall column where
+    // its values are edited. A click anywhere else lets it go, so keys typed there never reach the wall.
+    private void DropSelectionOnOutsideClick(Event e)
+    {
+        if (e.type != EventType.MouseDown || selected < 0) return;
+
+        Columns columns = WallsColumns();
+        if (columns.Palette.Contains(e.mousePosition) || columns.Grid.Contains(e.mousePosition)) return;
+
+        selected = -1;
+        dragIndex = -1;
+        Repaint();
     }
 
     private void DrawToolbar()
@@ -284,13 +330,12 @@ public class LevelWorkbenchWindow : EditorWindow
 
     private void DrawPalette()
     {
-        EditorGUILayout.BeginVertical(GUILayout.Width(PaletteWidth));
+        EditorGUIUtility.labelWidth = 80f;
         GUILayout.Label("Wall", EditorStyles.boldLabel);
 
         if (wb.catalog == null)
         {
             EditorGUILayout.HelpBox("Assign a wall catalog on the right.", MessageType.Warning);
-            EditorGUILayout.EndVertical();
             return;
         }
 
@@ -299,7 +344,7 @@ public class LevelWorkbenchWindow : EditorWindow
             var kind = wb.catalog.kinds[i];
             if (kind.Visible.Count == 0) continue;
 
-            Rect row = GUILayoutUtility.GetRect(PaletteWidth, 22f);
+            Rect row = GUILayoutUtility.GetRect(0f, 22f, GUILayout.ExpandWidth(true));
             bool on = tool == Tool.Place && kindIndex == i;
             if (GUI.Toggle(row, on, "      " + kind.id, "Button") && !on)
             {
@@ -324,7 +369,6 @@ public class LevelWorkbenchWindow : EditorWindow
         EditorGUILayout.HelpBox(
             "Place: click anywhere, hold Alt to ignore snap.\nSelect: drag a wall, arrows nudge (Shift x10), Delete removes.\nRight-click removes. Ctrl + wheel zooms.",
             MessageType.None);
-        EditorGUILayout.EndVertical();
     }
 
     private void DrawVariantPickers()
@@ -359,7 +403,7 @@ public class LevelWorkbenchWindow : EditorWindow
 
     // one button that shows which way the moving wall goes and reverses it when clicked
     private static bool DirectionButton(GameObject prefab, WallRotation rotation, bool turned, bool reversed) =>
-        GUILayout.Button($"Moves: {WallMotion.Describe(prefab, rotation, turned, reversed)}   (click or press R to reverse)");
+        GUILayout.Button($"Moves: {WallMotion.Describe(prefab, rotation, turned, reversed)}\n(click or press R to reverse)", GUILayout.Height(36f));
 
     private WallRotation RotationOf(WallPlacement p) =>
         wb.catalog != null ? wb.catalog.RotationFor(p.kindId, p.prefab) : WallRotation.None;
@@ -383,7 +427,7 @@ public class LevelWorkbenchWindow : EditorWindow
         var p = wb.placements[selected];
         GUILayout.Space(10);
         GUILayout.Label("Selected wall", EditorStyles.boldLabel);
-        GUILayout.Label($"{p.kindId} ({(p.prefab != null ? p.prefab.name : "missing")})", EditorStyles.miniLabel);
+        GUILayout.Label($"{p.kindId} ({(p.prefab != null ? p.prefab.name : "missing")})", EditorStyles.wordWrappedMiniLabel);
 
         Vector2 cs = wb.cellSize;
         Vector2 cells = CenterCells(p, cs);
@@ -395,6 +439,10 @@ public class LevelWorkbenchWindow : EditorWindow
             SetCenter(selected, edited, cs);
             Dirty();
         }
+
+        EditorGUI.BeginChangeCheck();
+        Vector2 stretch = EditorGUILayout.Vector2Field("Size (x prefab)", p.Stretch);
+        if (EditorGUI.EndChangeCheck()) SetStretch(selected, stretch);
 
         var selectedRotation = RotationOf(p);
         if (selectedRotation != WallRotation.None)
@@ -432,6 +480,15 @@ public class LevelWorkbenchWindow : EditorWindow
         wb.placements[index] = p;
     }
 
+    private void SetStretch(int index, Vector2 stretch)
+    {
+        Undo.RecordObject(wb, "Resize wall");
+        var p = wb.placements[index];
+        p.stretch = stretch;
+        wb.placements[index] = p;
+        Dirty();
+    }
+
     private void SetFlipped(int index, bool flipped)
     {
         Undo.RecordObject(wb, "Mirror wall");
@@ -460,7 +517,7 @@ public class LevelWorkbenchWindow : EditorWindow
 
     private Rect CellRect(WallPlacement p, Vector2 cs)
     {
-        Vector2 size = WallBounds.Size(p.prefab, RotationOf(p), p.flipped); // a quarter turn swaps width and height
+        Vector2 size = WallBounds.Size(p, RotationOf(p)); // a quarter turn swaps width and height
         Vector2 c = CenterCells(p, cs);
         float w = size.x / cs.x, h = size.y / cs.y;
         return new Rect(c.x - w * 0.5f, c.y - h * 0.5f, w, h);
@@ -520,7 +577,8 @@ public class LevelWorkbenchWindow : EditorWindow
 
     private void HandleKeys(Event e)
     {
-        if (e.type != EventType.KeyDown) return;
+        // keys typed into a text or number field belong to that field, not to the wall
+        if (e.type != EventType.KeyDown || EditorGUIUtility.editingTextField) return;
 
         // F turns the selected wall, or the next one placed, when its variant allows a turn
         if (e.keyCode == KeyCode.F)
@@ -595,10 +653,8 @@ public class LevelWorkbenchWindow : EditorWindow
     #endregion
 
     #region Grid
-    private void DrawGrid()
+    private void DrawGrid(Rect view)
     {
-        Rect view = GUILayoutUtility.GetRect(100f, 100f, GUILayout.ExpandWidth(true), GUILayout.ExpandHeight(true));
-
         if (wb.source == null || wb.source.board == null || wb.source.rows <= 0)
         {
             GUI.Label(view, "Assign a LevelData source on the right.", EditorStyles.centeredGreyMiniLabel);
@@ -792,12 +848,12 @@ public class LevelWorkbenchWindow : EditorWindow
     private void DrawHazards(System.Func<float, float, Vector2> P, WallPlacement p, Vector2 cs)
     {
         var rotation = RotationOf(p);
-        Vector2 rootPosition = p.Center(cs) - WallBounds.CenterOffset(p.prefab, rotation, p.flipped);
+        Vector2 rootPosition = p.Center(cs) - WallBounds.CenterOffset(p, rotation);
         foreach (var (center, hazardSize) in WallBounds.Hazards(p.prefab))
         {
             // a turned wall carries its danger zones with it: moved around the root, and swapped in size for a quarter turn
-            Vector2 c = rootPosition + WallBounds.Turn(center, rotation, p.flipped);
-            Vector2 size = WallBounds.TurnSize(hazardSize, rotation, p.flipped);
+            Vector2 c = rootPosition + WallBounds.Turn(Vector2.Scale(center, p.Stretch), rotation, p.flipped);
+            Vector2 size = WallBounds.TurnSize(Vector2.Scale(hazardSize, p.Stretch), rotation, p.flipped);
             float w = size.x / cs.x, h = size.y / cs.y;
             Vector2 tl = P(c.x / cs.x - w * 0.5f, c.y / cs.y + h * 0.5f);
             var r = new Rect(tl.x, tl.y, Mathf.Max(3f, w * zoom), Mathf.Max(3f, h * zoom));
@@ -812,7 +868,7 @@ public class LevelWorkbenchWindow : EditorWindow
 
         var rotation = RotationOf(p);
         bool turned = p.flipped && rotation != WallRotation.None;
-        Vector2 rootPosition = p.Center(cs) - WallBounds.CenterOffset(p.prefab, rotation, p.flipped);
+        Vector2 rootPosition = p.Center(cs) - WallBounds.CenterOffset(p, rotation);
 
         var route = WallMotion.Route(p.prefab, p.reversed);
         if (route.Count < 2) return;
@@ -908,6 +964,8 @@ public class LevelWorkbenchWindow : EditorWindow
 
         if (e.type != EventType.MouseDown || !inArea) return;
 
+        GUI.FocusControl(null); // leave any text field, so arrows and Delete act on the wall again
+
         if (e.button == 1 || (e.button == 0 && tool == Tool.Erase))
             Erase(cells, cs);
         else if (e.button == 0 && tool == Tool.Place)
@@ -955,8 +1013,7 @@ public class LevelWorkbenchWindow : EditorWindow
     #region Panel
     private void DrawPanel()
     {
-        EditorGUILayout.BeginVertical(GUILayout.Width(PanelWidth));
-        panelScroll = EditorGUILayout.BeginScrollView(panelScroll);
+        EditorGUIUtility.labelWidth = 180f;
 
         EditorGUI.BeginChangeCheck();
         foreach (string name in new[] { "source", "catalog" })
@@ -1020,9 +1077,6 @@ public class LevelWorkbenchWindow : EditorWindow
                 EditorGUIUtility.PingObject(lastPrefab);
             }
         }
-
-        EditorGUILayout.EndScrollView();
-        EditorGUILayout.EndVertical();
     }
 
     private void FitScreenshot()

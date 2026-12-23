@@ -41,6 +41,7 @@ public sealed class GameInstaller : MonoBehaviour
         var playerTracker = new PlayerTracker();
         var scoreService = new ScoreService();
         var coinWallet = new CoinWallet();
+        var soundMute = new SoundMute(new PlayerPrefsMuteStore(), AudioManager.SetMuted);
 
         // what spawned objects (levels, the player) can ask for
         var spawnInitializer = new SpawnInitializer()
@@ -60,7 +61,7 @@ public sealed class GameInstaller : MonoBehaviour
         levelGenerator.Construct(spawnInitializer);
         levelManager.Construct(levelGenerator, playerTracker, scoreService, new UnityRandomSource());
         gameManager.Construct(gameFlow, gameFlow, playerSpawner, playerTracker, scoreService, scoreService, levelManager, uiManager, cameraManager);
-        uiManager.Construct(gameFlow, gameFlow, scoreService, new SfxUiSound(audioManager), audioManager);
+        uiManager.Construct(gameFlow, gameFlow, scoreService, new SfxUiSound(audioManager), soundMute);
     }
 
     private static T FindInScene<T>() where T : Object

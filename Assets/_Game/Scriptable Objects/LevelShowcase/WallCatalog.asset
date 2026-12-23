@@ -49,34 +49,19 @@ MonoBehaviour:
       label: 1 Body / Obstacle_5
       hidden: 0
       rotation: 0
-    - prefab: {fileID: 2341826655074049423, guid: b1ebfb53127126c489a9716e6ccdc5be, type: 3}
+    - prefab: {fileID: 349681083035592215, guid: 14c0bf48a53efca46adbe38065520181, type: 3}
       length: 1
-      label: 1 Boudy With Long Top&Bottom (1.1) / Obstacle_0
+      label: Obstacle_0
       hidden: 0
       rotation: 0
-    - prefab: {fileID: 883887050858633350, guid: c1ff84116809ade43ab18db52f3dc1f2, type: 3}
+    - prefab: {fileID: 1491679771201448533, guid: 567d61b9132228345af4881dd69fce2e, type: 3}
       length: 1
-      label: 1 Boudy With Long Top&Bottom (1.1) / Obstacle_1
+      label: Obstacle_1
       hidden: 0
       rotation: 0
-    - prefab: {fileID: 6300970246332299846, guid: 44678bf976922744cb4429c4371feb3e, type: 3}
+    - prefab: {fileID: 7833545035264287970, guid: 821a29f2a3e77664eb0c8542174bbcf8, type: 3}
       length: 1
-      label: 1 Boudy With Long Top&Bottom (1.1) / Obstacle_2
-      hidden: 0
-      rotation: 0
-    - prefab: {fileID: 5391621292260996020, guid: d4f697e6b93851e41922974c3efc389e, type: 3}
-      length: 1
-      label: 1 Boudy With Long Top&Bottom (1.1) / Obstacle_3
-      hidden: 0
-      rotation: 0
-    - prefab: {fileID: 1648686233596280432, guid: abe3aa54ff4e54949b10b73678ad8528, type: 3}
-      length: 1
-      label: 1 Boudy With Long Top&Bottom (1.1) / Obstacle_4
-      hidden: 0
-      rotation: 0
-    - prefab: {fileID: 3538811584012549524, guid: ed358ef83ea82ca449dc57bc5e800c7c, type: 3}
-      length: 1
-      label: 1 Boudy With Long Top&Bottom (1.1) / Obstacle_5
+      label: Obstacle_2
       hidden: 0
       rotation: 0
     - prefab: {fileID: 179087424015226500, guid: 6b16e3597a8fc1e4188aa627a065d948, type: 3}
@@ -229,11 +214,6 @@ MonoBehaviour:
       label: 8 Bodies / WallsObstacle_2
       hidden: 0
       rotation: 0
-    - prefab: {fileID: 5613233826480900083, guid: feee06a02935a7f439b9da1e0c7ea227, type: 3}
-      length: 0
-      label: Walls / DefaultWall
-      hidden: 0
-      rotation: 0
   - id: Stone wall
     color: {r: 0.53, g: 0.53, b: 0.5, a: 1}
     simple: 1
@@ -256,8 +236,28 @@ MonoBehaviour:
       label: BounceWall-Default
       hidden: 0
       rotation: 0
+    - prefab: {fileID: 820683220395692873, guid: 0a23a9b10ffb4dc4590bf05104f42427, type: 3}
+      length: 0
+      label: BounceWall-5
+      hidden: 0
+      rotation: 0
+    - prefab: {fileID: 820683220395692873, guid: fb14e9346e66f4a44899acfcbd90593e, type: 3}
+      length: 0
+      label: BounceWall-8
+      hidden: 0
+      rotation: 0
+    - prefab: {fileID: 820683220395692873, guid: c1eabf6ad2de7b1409d917899351d3d7, type: 3}
+      length: 0
+      label: BounceWall-12
+      hidden: 0
+      rotation: 0
+    - prefab: {fileID: 820683220395692873, guid: b6e46647b4153d9418ad10a83e318367, type: 3}
+      length: 0
+      label: BounceWall-15
+      hidden: 0
+      rotation: 0
   - id: Moving wall
-    color: {r: 0.22, g: 0.54, b: 0.87, a: 1}
+    color: {r: 0.22, g: 0.54, b: 0.87, a: 0.39215687}
     simple: 0
     isEndWall: 0
     canFlip: 0
@@ -288,14 +288,14 @@ MonoBehaviour:
     isEndWall: 0
     canFlip: 1
     variants:
-    - prefab: {fileID: 5185975519750240289, guid: 35c6c510b0f38d048bd4d8096961421d, type: 3}
-      length: 0
-      label: DeadlyThornsMiddle
-      hidden: 0
-      rotation: 3
     - prefab: {fileID: 6056860310638751792, guid: d683e8cd2058ed7448b1314fccc3c218, type: 3}
       length: 0
       label: MovingThorn
+      hidden: 0
+      rotation: 0
+    - prefab: {fileID: 6627882098705387818, guid: a8e6b52dab6ae7d4287cec7a79a8d3a6, type: 3}
+      length: 0
+      label: MovingThorn (Horizontal)
       hidden: 0
       rotation: 0
     - prefab: {fileID: 8759499121505562164, guid: d52fba847aef7b342812d3b7ecfcb3e3, type: 3}
@@ -323,21 +323,6 @@ MonoBehaviour:
       label: MovingWallCurveWithSpike
       hidden: 0
       rotation: 0
-    - prefab: {fileID: 7283170446381762770, guid: 9512ba6d1a031b94bbaf2d55859f5d2c, type: 3}
-      length: 0
-      label: DeadlyThorns
-      hidden: 1
-      rotation: 0
-    - prefab: {fileID: 7283170446381762770, guid: 8da04f4c1163ea0478a1034dd0017dad, type: 3}
-      length: 0
-      label: DeadlyThornsOnSideWall
-      hidden: 1
-      rotation: 0
-    - prefab: {fileID: 3574571107442413538, guid: 392259561b23e8f44ae5e3831b1bbc1d, type: 3}
-      length: 0
-      label: SpikeWall
-      hidden: 0
-      rotation: 0
     - prefab: {fileID: 3574571107442413538, guid: 392259561b23e8f44ae5e3831b1bbc1d, type: 3}
       length: 0
       label: SpikeWall
@@ -348,6 +333,11 @@ MonoBehaviour:
       label: Spike
       hidden: 0
       rotation: 0
+    - prefab: {fileID: 5185975519750240289, guid: 35c6c510b0f38d048bd4d8096961421d, type: 3}
+      length: 0
+      label: DeadlyThornsMiddle
+      hidden: 0
+      rotation: 3
   - id: Floor
     color: {r: 0.39, g: 0.6, b: 0.13, a: 1}
     simple: 0

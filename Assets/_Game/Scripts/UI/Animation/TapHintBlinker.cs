@@ -26,6 +26,7 @@ public sealed class TapHintBlinker
     public void Start()
     {
         Stop();
+        showFirst = true; // every showing begins on the first frame
         routine = runner.StartCoroutine(Blink());
     }
 

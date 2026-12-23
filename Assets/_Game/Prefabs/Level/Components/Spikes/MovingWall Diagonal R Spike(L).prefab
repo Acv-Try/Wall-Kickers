@@ -843,7 +843,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MovingPlatform1
   PlayersFrictionSpeed: 0
-  onlyRightWall: 0
-  onlyLeftWall: 1
+  onlyRightWall: 1
+  onlyLeftWall: 0
   fixIfOnTop: 1
   wallType: 3

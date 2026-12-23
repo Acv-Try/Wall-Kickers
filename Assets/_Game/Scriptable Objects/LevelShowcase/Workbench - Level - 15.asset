@@ -22,6 +22,7 @@ MonoBehaviour:
     free: 1
     flipped: 0
     reversed: 0
+    stretch: {x: 0, y: 0}
     kindId: Wood wall
     prefab: {fileID: 866118990539278424, guid: b91804c7eaac989459db8aba8a4a29da, type: 3}
   - cell: {x: 0, y: 0}
@@ -29,6 +30,7 @@ MonoBehaviour:
     free: 1
     flipped: 1
     reversed: 0
+    stretch: {x: 0, y: 0}
     kindId: Spikes
     prefab: {fileID: 7283170446381762770, guid: 8da04f4c1163ea0478a1034dd0017dad, type: 3}
   - cell: {x: 0, y: 0}
@@ -36,6 +38,7 @@ MonoBehaviour:
     free: 1
     flipped: 0
     reversed: 0
+    stretch: {x: 0, y: 0}
     kindId: Floor
     prefab: {fileID: 1281393052147760513, guid: 398b7950384756c43ab22dc2c8c96ccc, type: 3}
   - cell: {x: 0, y: 0}
@@ -43,6 +46,7 @@ MonoBehaviour:
     free: 1
     flipped: 0
     reversed: 0
+    stretch: {x: 0, y: 0}
     kindId: Floor
     prefab: {fileID: 1281393052147760513, guid: 398b7950384756c43ab22dc2c8c96ccc, type: 3}
   - cell: {x: 0, y: 0}
@@ -50,6 +54,7 @@ MonoBehaviour:
     free: 1
     flipped: 0
     reversed: 0
+    stretch: {x: 0, y: 0}
     kindId: Floor
     prefab: {fileID: 1281393052147760513, guid: 398b7950384756c43ab22dc2c8c96ccc, type: 3}
   - cell: {x: 0, y: 0}
@@ -57,6 +62,7 @@ MonoBehaviour:
     free: 1
     flipped: 0
     reversed: 0
+    stretch: {x: 0, y: 0}
     kindId: Floor
     prefab: {fileID: 5337141078002722130, guid: f3c1902af75e8bb4fad05df1dbabfadb, type: 3}
   - cell: {x: 0, y: 0}
@@ -64,6 +70,7 @@ MonoBehaviour:
     free: 1
     flipped: 0
     reversed: 0
+    stretch: {x: 0, y: 0}
     kindId: Floor
     prefab: {fileID: 4616027031566219651, guid: 145602febd7260f419bf1856fd452ab2, type: 3}
   - cell: {x: 0, y: 0}
@@ -71,6 +78,7 @@ MonoBehaviour:
     free: 1
     flipped: 1
     reversed: 0
+    stretch: {x: 0, y: 0}
     kindId: Spikes
     prefab: {fileID: 5185975519750240289, guid: 35c6c510b0f38d048bd4d8096961421d, type: 3}
   - cell: {x: 0, y: 0}
@@ -78,6 +86,7 @@ MonoBehaviour:
     free: 1
     flipped: 0
     reversed: 0
+    stretch: {x: 0, y: 0}
     kindId: Wood wall
     prefab: {fileID: 8953799032017968112, guid: e244394cfa834ae43a9b51c20eab0f3f, type: 3}
   - cell: {x: 0, y: 0}
@@ -85,6 +94,7 @@ MonoBehaviour:
     free: 1
     flipped: 1
     reversed: 0
+    stretch: {x: 0, y: 0}
     kindId: Spikes
     prefab: {fileID: 3574571107442413538, guid: 392259561b23e8f44ae5e3831b1bbc1d, type: 3}
   - cell: {x: 0, y: 0}
@@ -92,6 +102,7 @@ MonoBehaviour:
     free: 1
     flipped: 0
     reversed: 0
+    stretch: {x: 0, y: 0}
     kindId: Floor
     prefab: {fileID: 1281393052147760513, guid: 398b7950384756c43ab22dc2c8c96ccc, type: 3}
   - cell: {x: 0, y: 0}
@@ -99,6 +110,7 @@ MonoBehaviour:
     free: 1
     flipped: 0
     reversed: 0
+    stretch: {x: 0, y: 0}
     kindId: Floor
     prefab: {fileID: 4616027031566219651, guid: 145602febd7260f419bf1856fd452ab2, type: 3}
   - cell: {x: 0, y: 0}
@@ -106,6 +118,7 @@ MonoBehaviour:
     free: 1
     flipped: 1
     reversed: 0
+    stretch: {x: 0, y: 0}
     kindId: Spikes
     prefab: {fileID: 5185975519750240289, guid: 35c6c510b0f38d048bd4d8096961421d, type: 3}
   - cell: {x: 0, y: 0}
@@ -113,13 +126,15 @@ MonoBehaviour:
     free: 1
     flipped: 0
     reversed: 0
+    stretch: {x: 0, y: 0}
     kindId: Floor
     prefab: {fileID: 5337141078002722130, guid: f3c1902af75e8bb4fad05df1dbabfadb, type: 3}
   - cell: {x: 0, y: 0}
-    position: {x: 25.666666, y: 36.64444}
+    position: {x: 25.666666, y: 37.099987}
     free: 1
     flipped: 0
     reversed: 0
+    stretch: {x: 0, y: 0}
     kindId: End wall
     prefab: {fileID: 1885373553365620728, guid: a751a08551ae9f94d91e4fde0566cfa6, type: 3}
   - cell: {x: 0, y: 0}
@@ -127,13 +142,15 @@ MonoBehaviour:
     free: 1
     flipped: 0
     reversed: 0
+    stretch: {x: 0, y: 0}
     kindId: Wood wall
     prefab: {fileID: 8953799032017968112, guid: e244394cfa834ae43a9b51c20eab0f3f, type: 3}
   - cell: {x: 0, y: 0}
-    position: {x: 31.5, y: 34.10444}
+    position: {x: 31.5, y: 33.90444}
     free: 1
     flipped: 0
     reversed: 0
+    stretch: {x: 0, y: 0}
     kindId: Spikes
     prefab: {fileID: 3574571107442413538, guid: 392259561b23e8f44ae5e3831b1bbc1d, type: 3}
   checkpointBottomMargin: 3
@@ -142,7 +159,7 @@ MonoBehaviour:
   cameraSettings:
     centerShiftCells: 3
     widthChangeCells: 4
-    minRowsBetween: 6
+    minRowsBetween: 100
     marginCells: 0
     halfWidthScale: 0.5
   levelName: Level_15

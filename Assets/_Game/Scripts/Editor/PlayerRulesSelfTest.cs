@@ -90,21 +90,25 @@ public static class PlayerRulesSelfTest
             !LandingRules.ShouldLandOnStay(ContactKind.Floor, 0.5f, 0f, true, false, PlayerSurface.None));
 
         Check("exit: leaving a wall detaches",
-            LandingRules.OnExit(ContactKind.Wall, PlayerSurface.Wall, false, false, false) == ExitVerdict.DetachFromWall);
+            LandingRules.OnExit(ContactKind.Wall, PlayerSurface.Wall, true, false, false, false) == ExitVerdict.DetachFromWall);
         Check("exit: a moving wall carries the player until the jump",
-            LandingRules.OnExit(ContactKind.Wall, PlayerSurface.Wall, true, false, false) == ExitVerdict.Ignore);
+            LandingRules.OnExit(ContactKind.Wall, PlayerSurface.Wall, true, true, false, false) == ExitVerdict.Ignore);
         Check("exit: a moving wall releases the player once airborne",
-            LandingRules.OnExit(ContactKind.Wall, PlayerSurface.Wall, true, true, false) == ExitVerdict.DetachFromWall);
+            LandingRules.OnExit(ContactKind.Wall, PlayerSurface.Wall, true, true, true, false) == ExitVerdict.DetachFromWall);
         Check("exit: contact flicker while snapping is ignored",
-            LandingRules.OnExit(ContactKind.Wall, PlayerSurface.Wall, false, false, true) == ExitVerdict.Ignore);
+            LandingRules.OnExit(ContactKind.Wall, PlayerSurface.Wall, true, false, false, true) == ExitVerdict.Ignore);
         Check("exit: leaving a floor",
-            LandingRules.OnExit(ContactKind.Floor, PlayerSurface.Floor, false, false, false) == ExitVerdict.LeaveFloor);
+            LandingRules.OnExit(ContactKind.Floor, PlayerSurface.Floor, true, false, false, false) == ExitVerdict.LeaveFloor);
         Check("exit: a floor contact ending while on a wall is ignored",
-            LandingRules.OnExit(ContactKind.Floor, PlayerSurface.Wall, false, false, false) == ExitVerdict.Ignore);
+            LandingRules.OnExit(ContactKind.Floor, PlayerSurface.Wall, true, false, false, false) == ExitVerdict.Ignore);
         Check("exit: a wall contact ending while on a floor is ignored",
-            LandingRules.OnExit(ContactKind.Wall, PlayerSurface.Floor, false, false, false) == ExitVerdict.Ignore);
+            LandingRules.OnExit(ContactKind.Wall, PlayerSurface.Floor, true, false, false, false) == ExitVerdict.Ignore);
         Check("exit: while flying nothing happens",
-            LandingRules.OnExit(ContactKind.Wall, PlayerSurface.None, false, true, false) == ExitVerdict.Ignore);
+            LandingRules.OnExit(ContactKind.Wall, PlayerSurface.None, true, false, true, false) == ExitVerdict.Ignore);
+            Check("exit: letting go of a neighbouring wall changes nothing",
+            LandingRules.OnExit(ContactKind.Wall, PlayerSurface.Wall, false, false, false, false) == ExitVerdict.Ignore);
+        Check("hand over: a hanging player carries on to the stacked wall", LandingRules.CanHandOverWall(false));
+        Check("hand over: a player that jumped does not", !LandingRules.CanHandOverWall(true));
     }
 
     private static void Geometry()
@@ -132,6 +136,15 @@ public static class PlayerRulesSelfTest
                 LandingGeometry.LiftOntoFloorEdge(floor, x, halfWidth, halfHeight, ratio),
                 new Vector2(clamped, floor.max.y + halfHeight)));
         }
+
+        // wall spans x 2.6..3.4, y 2..8
+        Bounds Hanger(float x, float y) => new Bounds(new Vector3(x, y, 0f), new Vector3(0.95f, 0.85f, 1f));
+        Check("beside wall: hanging on its right", LandingGeometry.IsBesideWall(Hanger(3.865f, 5f), wall, 1));
+        Check("beside wall: hanging on its left", LandingGeometry.IsBesideWall(Hanger(2.135f, 5f), wall, -1));
+        Check("beside wall: wrong side", !LandingGeometry.IsBesideWall(Hanger(3.865f, 5f), wall, -1));
+        Check("beside wall: standing on top is not beside", !LandingGeometry.IsBesideWall(Hanger(3f, 8.425f), wall, 1));
+        Check("beside wall: slid below its end", !LandingGeometry.IsBesideWall(Hanger(3.865f, 1.5f), wall, 1));
+        Check("beside wall: still overlapping its end", LandingGeometry.IsBesideWall(Hanger(3.865f, 1.7f), wall, 1));
 
         float pad = 0.08f;
         Bounds Player(float x, float bottomY) => new Bounds(new Vector3(x, bottomY + 0.425f, 0f), new Vector3(0.95f, 0.85f, 1f));

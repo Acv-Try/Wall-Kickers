@@ -75,6 +75,20 @@ public static class WallBounds
         return TurnSize(size, rotation, turned);
     }
 
+    /// <summary>Offset from a placed wall's root to its middle, with its own size and turn.</summary>
+    public static Vector2 CenterOffset(WallPlacement p, WallRotation rotation)
+    {
+        Get(p.prefab, out Vector2 center, out _);
+        return Turn(Vector2.Scale(center, p.Stretch), rotation, p.flipped);
+    }
+
+    /// <summary>A placed wall's width and height, with its own size and turn.</summary>
+    public static Vector2 Size(WallPlacement p, WallRotation rotation)
+    {
+        Get(p.prefab, out _, out Vector2 size);
+        return TurnSize(Vector2.Scale(size, p.Stretch), rotation, p.flipped);
+    }
+
     public static void Clear()
     {
         cache.Clear();

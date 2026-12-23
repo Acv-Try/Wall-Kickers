@@ -27,7 +27,6 @@ public class Level : MonoBehaviour
     
     public event Action<Level> OnFirstWallEntered;
     public Vector3Int Origin { get; set; }
-    public int SourceIndex { get; set; } = -1;
     public int CheckpointsCount { get; private set; } = 0;
 
     public int CountPointsPerLevel => countPointsPerLevel;

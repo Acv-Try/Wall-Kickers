@@ -100,7 +100,7 @@ public class GameManager : MonoBehaviour
     }
 
     // the next run starts with the level the player failed on in the second slot
-    private void OnRunLost() => lastFailIndex = levels.RegularLevelIndexAt(player.Position.y);
+    private void OnRunLost() => lastFailIndex = levels.RegularLevelIndexAtCheckpoints(score.Checkpoints);
 
     public void OnDeath()
     {

@@ -93,14 +93,23 @@ public static class WorkbenchValidator
     private static Rect WallRect(LevelWorkbench wb, WallPlacement p)
     {
         var rotation = wb.catalog != null ? wb.catalog.RotationFor(p.kindId, p.prefab) : WallRotation.None;
-        Vector2 size = WallBounds.Size(p.prefab, rotation, p.flipped); // a quarter turn swaps width and height
+        Vector2 size = WallBounds.Size(p, rotation); // a quarter turn swaps width and height
         Vector2 center = p.Center(wb.cellSize);
         return new Rect(center - size * 0.5f, size);
     }
 
-    /// <summary>True when the middle of a wall is off the drawn board (the board spans 0 to columns and 0 to rows, in cells).</summary>
+    /// <summary>
+    /// True when the middle of a wall is off the drawn board (the board spans 0 to columns and 0 to rows, in cells).
+    /// The end wall may stand just off an edge, as the template's own does: it counts as outside only beyond one cell.
+    /// </summary>
     public static bool IsOutsideBoard(LevelWorkbench wb, WallPlacement p)
     {
+        if (wb.catalog != null && wb.catalog.Find(p.kindId) is WallKind kind && kind.isEndWall)
+        {
+            Vector2 board = Vector2.Scale(new Vector2(wb.source.columns, wb.source.rows), wb.cellSize);
+            return !WallRect(wb, p).Overlaps(new Rect(-wb.cellSize, board + wb.cellSize * 2f));
+        }
+
         Vector2 middle = p.Center(wb.cellSize);
         return middle.x < 0f || middle.y < 0f || middle.x > wb.source.columns * wb.cellSize.x || middle.y > wb.source.rows * wb.cellSize.y;
     }

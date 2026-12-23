@@ -1,0 +1,100 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8a790c37ea36104db6b773b097c6b5b, type: 3}
+  m_Name: Workbench - Level - 20
+  m_EditorClassIdentifier: Assembly-CSharp::LevelWorkbench
+  source: {fileID: 11400000, guid: 066fd977704825246b06baf706cebb23, type: 2}
+  catalog: {fileID: 11400000, guid: 1a26ab34030da824bab1534fd33fee41, type: 2}
+  levelTemplate: {fileID: 1674735932664368479, guid: 1d0bf639231424944bed603276d525c8, type: 3}
+  cellSize: {x: 1, y: 1}
+  placements:
+  - cell: {x: 0, y: 0}
+    position: {x: 1.8722467, y: 34.011967}
+    free: 1
+    flipped: 0
+    reversed: 0
+    stretch: {x: 0, y: 0}
+    kindId: End wall
+    prefab: {fileID: 1885373553365620728, guid: a751a08551ae9f94d91e4fde0566cfa6, type: 3}
+  - cell: {x: 0, y: 0}
+    position: {x: 7.452276, y: 32.39354}
+    free: 1
+    flipped: 0
+    reversed: 0
+    stretch: {x: 0, y: 0}
+    kindId: Wood wall
+    prefab: {fileID: 89021324035432762, guid: 079bd81196f59bd4098a53662c37e763, type: 3}
+  - cell: {x: 0, y: 0}
+    position: {x: 4.6622615, y: 30.264317}
+    free: 1
+    flipped: 1
+    reversed: 0
+    stretch: {x: 0, y: 0}
+    kindId: Spikes
+    prefab: {fileID: 6056860310638751792, guid: d683e8cd2058ed7448b1314fccc3c218, type: 3}
+  - cell: {x: 0, y: 0}
+    position: {x: 3.0837004, y: 25.30837}
+    free: 1
+    flipped: 0
+    reversed: 0
+    stretch: {x: 0, y: 0}
+    kindId: Wood wall
+    prefab: {fileID: 3629067261462130156, guid: f78912924a4c1524b9921d45ab8036ed, type: 3}
+  - cell: {x: 0, y: 0}
+    position: {x: 8.14978, y: 18.076359}
+    free: 1
+    flipped: 0
+    reversed: 0
+    stretch: {x: 0, y: 0}
+    kindId: Wood wall
+    prefab: {fileID: 179087424015226500, guid: 6b16e3597a8fc1e4188aa627a065d948, type: 3}
+  - cell: {x: 0, y: 0}
+    position: {x: 6.6446404, y: 14.335681}
+    free: 1
+    flipped: 1
+    reversed: 1
+    stretch: {x: 0, y: 0}
+    kindId: Spikes
+    prefab: {fileID: 6627882098705387818, guid: a8e6b52dab6ae7d4287cec7a79a8d3a6, type: 3}
+  - cell: {x: 0, y: 0}
+    position: {x: 8.157895, y: 9.1537695}
+    free: 1
+    flipped: 0
+    reversed: 0
+    stretch: {x: 0, y: 0}
+    kindId: Wood wall
+    prefab: {fileID: 866118990539278424, guid: b91804c7eaac989459db8aba8a4a29da, type: 3}
+  - cell: {x: 0, y: 0}
+    position: {x: 3.3125, y: 3.8958333}
+    free: 1
+    flipped: 1
+    reversed: 0
+    stretch: {x: 0, y: 0}
+    kindId: Spikes
+    prefab: {fileID: 3574571107442413538, guid: 392259561b23e8f44ae5e3831b1bbc1d, type: 3}
+  checkpointBottomMargin: 3
+  checkpointTopMargin: 2
+  includeCameraCheckpoints: 1
+  cameraSettings:
+    centerShiftCells: 3
+    widthChangeCells: 4
+    minRowsBetween: 100
+    marginCells: 0
+    halfWidthScale: 1
+  levelName: Level_20
+  outputFolder: Assets/_Game/Prefabs/Level/Levels
+  overwrite: 1
+  screenshot: {fileID: 0}
+  orthographicSize: 12
+  screenshotScale: 1
+  screenshotOffset: {x: 0, y: 0}
+  screenshotAlpha: 0.5

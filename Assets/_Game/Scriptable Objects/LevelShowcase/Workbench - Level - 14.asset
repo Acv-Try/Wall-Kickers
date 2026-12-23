@@ -18,10 +18,11 @@ MonoBehaviour:
   cellSize: {x: 1, y: 1}
   placements:
   - cell: {x: 0, y: 0}
-    position: {x: 9.444445, y: 37.444443}
+    position: {x: 9.444445, y: 37.994434}
     free: 1
     flipped: 0
     reversed: 0
+    stretch: {x: 0, y: 0}
     kindId: End wall
     prefab: {fileID: 1885373553365620728, guid: a751a08551ae9f94d91e4fde0566cfa6, type: 3}
   - cell: {x: 0, y: 0}
@@ -29,6 +30,7 @@ MonoBehaviour:
     free: 1
     flipped: 0
     reversed: 0
+    stretch: {x: 0, y: 0}
     kindId: Wood wall
     prefab: {fileID: 8953799032017968112, guid: e244394cfa834ae43a9b51c20eab0f3f, type: 3}
   - cell: {x: 0, y: 0}
@@ -36,6 +38,7 @@ MonoBehaviour:
     free: 1
     flipped: 0
     reversed: 0
+    stretch: {x: 0, y: 0}
     kindId: Wood wall
     prefab: {fileID: 9011997082168600106, guid: 3af7e4033b3947a4aa85ae95529d470e, type: 3}
   - cell: {x: 0, y: 0}
@@ -43,6 +46,7 @@ MonoBehaviour:
     free: 1
     flipped: 0
     reversed: 0
+    stretch: {x: 0, y: 0}
     kindId: Wood wall
     prefab: {fileID: 67194233248782845, guid: 33388eb69201c3a44b65694bdb008904, type: 3}
   - cell: {x: 0, y: 0}
@@ -50,6 +54,7 @@ MonoBehaviour:
     free: 1
     flipped: 0
     reversed: 0
+    stretch: {x: 0, y: 0}
     kindId: Wood wall
     prefab: {fileID: 67194233248782845, guid: 33388eb69201c3a44b65694bdb008904, type: 3}
   - cell: {x: 0, y: 0}
@@ -57,6 +62,7 @@ MonoBehaviour:
     free: 1
     flipped: 0
     reversed: 1
+    stretch: {x: 0, y: 0}
     kindId: Spikes
     prefab: {fileID: 8759499121505562164, guid: d52fba847aef7b342812d3b7ecfcb3e3, type: 3}
   - cell: {x: 0, y: 0}
@@ -64,6 +70,7 @@ MonoBehaviour:
     free: 1
     flipped: 0
     reversed: 0
+    stretch: {x: 0, y: 0}
     kindId: Moving wall
     prefab: {fileID: 3942214486816480421, guid: a0fc17ab935338b4ea0990ab2ec2ef48, type: 3}
   checkpointBottomMargin: 3
@@ -72,7 +79,7 @@ MonoBehaviour:
   cameraSettings:
     centerShiftCells: 3
     widthChangeCells: 4
-    minRowsBetween: 6
+    minRowsBetween: 100
     marginCells: 0
     halfWidthScale: 1
   levelName: Level_14

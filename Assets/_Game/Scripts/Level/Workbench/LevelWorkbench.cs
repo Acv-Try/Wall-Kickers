@@ -17,8 +17,13 @@ public struct WallPlacement
     public bool flipped;
     [Tooltip("A moving wall starts at the far end of its path and moves the other way. Only for moving walls.")]
     public bool reversed;
+    [Tooltip("Size multiplier on the prefab's own scale, per axis. Zero means the prefab's size.")]
+    public Vector2 stretch;
     public string kindId;
     public GameObject prefab;
+
+    /// <summary>The size multiplier to use: 1 on every axis that was never set.</summary>
+    public Vector2 Stretch => new Vector2(stretch.x > 0f ? stretch.x : 1f, stretch.y > 0f ? stretch.y : 1f);
 
     /// <summary>Middle of the wall in board units, before the level's spawn offset.</summary>
     public Vector2 Center(Vector2 cellSize) =>

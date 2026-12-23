@@ -69,6 +69,7 @@ public class UIManager : MonoBehaviour, IUiLifecycle
         viewModel.ScoreText.Bind(OnScoreText);
         viewModel.HighScoreText.Bind(OnHighScoreText);
         viewModel.PauseEnabled.Bind(OnPauseEnabled);
+        viewModel.Muted.Bind(UIAnimations.ShowMuted);
         viewModel.Screen.Changed += OnScreenChanged;
 
         BindClick(B_Pause, viewModel.Pause);
@@ -76,7 +77,6 @@ public class UIManager : MonoBehaviour, IUiLifecycle
         BindClick(B_PlayLoseMenu, viewModel.Restart);
         BindClick(B_CloseSettings_PauseMenu, viewModel.OpenSettings);
         BindClick(B_Mute, viewModel.ToggleMute);
-        BindClick(B_Mute, UIAnimations.OnMute);
     }
 
     #region Binding
@@ -100,6 +100,7 @@ public class UIManager : MonoBehaviour, IUiLifecycle
             viewModel.ScoreText.Unbind(OnScoreText);
             viewModel.HighScoreText.Unbind(OnHighScoreText);
             viewModel.PauseEnabled.Unbind(OnPauseEnabled);
+            viewModel.Muted.Unbind(UIAnimations.ShowMuted);
             viewModel.Screen.Changed -= OnScreenChanged;
             viewModel.Dispose();
             viewModel = null;

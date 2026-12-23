@@ -56,14 +56,14 @@ public class LevelManager : MonoBehaviour, ILevelSource
         stream.Begin();
 
         LevelPick first = stream.PickStart();
-        Level firstLevel = AddLevel(startLevels[first.Index], first, true);
+        Level firstLevel = AddLevel(startLevels[first.Index], first);
 
         for (int i = 1; i < WindowSize; i++)
         {
             LevelPick pick = (i == 1 && forcedLevelIndex >= 0)
                 ? stream.PickForced(forcedLevelIndex)
                 : stream.PickNext();
-            AddLevel(levels[pick.Index], pick, false);
+            AddLevel(levels[pick.Index], pick);
         }
 
         return new LevelStart(
@@ -91,28 +91,10 @@ public class LevelManager : MonoBehaviour, ILevelSource
 
         RemoveOldestLevel();
         LevelPick pick = stream.PickNext();
-        AddLevel(levels[pick.Index], pick, false);
+        AddLevel(levels[pick.Index], pick);
     }
 
-    public int RegularLevelIndexAt(float worldY)
-    {
-        Level nearest = null;
-        float nearestDistance = float.MaxValue;
-        foreach (Level level in generated)
-        {
-            float bottom = level.BottomMarker.position.y;
-            float top = level.TopMarker.position.y;
-            if (worldY >= bottom && worldY <= top) return level.SourceIndex;
-
-            float distance = Mathf.Min(Mathf.Abs(worldY - bottom), Mathf.Abs(worldY - top));
-            if (distance < nearestDistance)
-            {
-                nearestDistance = distance;
-                nearest = level;
-            }
-        }
-        return nearest != null ? nearest.SourceIndex : -1;
-    }
+    public int RegularLevelIndexAtCheckpoints(int checkpoints) => stream.RegularIndexAtCheckpoints(checkpoints);
 
     private void HandleLevelFirstWallEntered(Level current)
     {
@@ -125,7 +107,7 @@ public class LevelManager : MonoBehaviour, ILevelSource
         current.ClearFirstWallSignal();
     }
 
-    private Level AddLevel(Level prefab, LevelPick pick, bool isStartLevel)
+    private Level AddLevel(Level prefab, LevelPick pick)
     {
         Vector3Int origin = heightCount - new Vector3Int(
             prefab.levelData.bottomMarkerColumn,
@@ -133,8 +115,6 @@ public class LevelManager : MonoBehaviour, ILevelSource
             0);
 
         Level instance = levelGenerator.SpawnLevel(prefab, origin);
-        // start levels come from their own list, so they have no index among the regular ones
-        instance.SourceIndex = isStartLevel ? -1 : pick.Index;
         // set on the instance: writing it to the prefab would change the asset
         instance.LevelCheckpoint.SetCheckPointText(pick.CheckpointValue);
 

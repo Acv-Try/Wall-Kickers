@@ -30,6 +30,7 @@ public class PlayerController : MonoBehaviour, IPlayerController, IWallRider, II
     private BoxCollider2D boxCollider;
     private ContactFilter2D contactFilter;
     private readonly Collider2D[] overlapBuffer = new Collider2D[MaxOverlapResults];
+    private readonly Collider2D[] touchBuffer = new Collider2D[MaxOverlapResults];
 
     private PlayerJumpMotor motor;
     private JumpInputBuffer input;
@@ -44,6 +45,8 @@ public class PlayerController : MonoBehaviour, IPlayerController, IWallRider, II
     private Collider2D currentWallCollider;
 
     private readonly LandingSnap snap = new LandingSnap();
+    private Transform snapCarrier;
+    private Vector2 snapOffset; // the snap's position, relative to the carrier when there is one
     private bool verifyWallContact;
 
     private void Awake()
@@ -102,7 +105,7 @@ public class PlayerController : MonoBehaviour, IPlayerController, IWallRider, II
     {
         jumpState.Land();
         FlipScale(jumpSide);
-        Jump();
+        Jump(true);
     }
 
     public Vector3 Position => transform.position;
@@ -111,14 +114,14 @@ public class PlayerController : MonoBehaviour, IPlayerController, IWallRider, II
     #endregion
 
     #region Jumping
-    private void Jump()
+    private void Jump(bool fromBounce = false)
     {
         jumpState.Jumped();
         airborne = true;
         snap.Cancel();
 
         OnJump?.Invoke(jumpSide);
-        rb.linearVelocity = motor.Launch(jumpSide);
+        rb.linearVelocity = fromBounce ? motor.LaunchFromBounce(jumpSide) : motor.Launch(jumpSide);
 
         if (currentWall != null && currentWall.ReleasesPlayerOnJump)
         {
@@ -194,20 +197,34 @@ public class PlayerController : MonoBehaviour, IPlayerController, IWallRider, II
 
     private void BeginLandingSnap(Vector2 target)
     {
+        snapCarrier = null;
         snap.Begin(target);
         rb.linearVelocity = Vector2.zero;
     }
 
-    private void BeginLandingSnap(Vector2 via, Vector2 target)
+    /// <summary>
+    /// Snaps in two legs. With a carrier (a moving wall) the whole path is kept relative to it,
+    /// so the wall cannot drive away from the spot the player is heading to.
+    /// </summary>
+    private void BeginLandingSnap(Vector2 via, Vector2 target, Transform carrier)
     {
-        snap.Begin(via, target);
+        snapCarrier = carrier;
+        Vector2 origin = SnapOrigin;
+        snapOffset = rb.position - origin;
+        snap.Begin(via - origin, target - origin);
         rb.linearVelocity = Vector2.zero;
     }
+
+    private Vector2 SnapOrigin => snapCarrier != null ? (Vector2)snapCarrier.position : Vector2.zero;
 
     private void ApplyLandingSnap(float dt)
     {
         rb.linearVelocity = Vector2.zero;
-        rb.position = snap.Step(rb.position, config.landingSnapSpeed, dt, out bool finished);
+
+        // a carried snap tracks its own offset: the body's position lags behind a moving carrier
+        Vector2 from = snapCarrier != null ? snapOffset : rb.position;
+        snapOffset = snap.Step(from, config.landingSnapSpeed, dt, out bool finished);
+        rb.position = SnapOrigin + snapOffset;
 
         // contact events are ignored during the snap, so check the result once it is done
         if (finished) verifyWallContact = surface == PlayerSurface.Wall;
@@ -218,12 +235,12 @@ public class PlayerController : MonoBehaviour, IPlayerController, IWallRider, II
     /// given side and hangs there, just under the top edge. The path goes sideways first
     /// and then down, so the player never passes through the wall's corner.
     /// </summary>
-    private void BeginHangOnWallSide(Bounds wallBounds, sbyte side)
+    private void BeginHangOnWallSide(Bounds wallBounds, sbyte side, Transform carrier)
     {
         LandingGeometry.HangOnWallSide(
             wallBounds, side, boxCollider.bounds.extents.x, rb.position.y, config.wallTopHangOffset,
             out Vector2 via, out Vector2 target);
-        BeginLandingSnap(via, target);
+        BeginLandingSnap(via, target, carrier);
     }
 
     private void ReleaseWallIfContactLost()
@@ -232,7 +249,49 @@ public class PlayerController : MonoBehaviour, IPlayerController, IWallRider, II
         if (currentWall.ReleasesPlayerOnJump) return; // moving walls carry the player
         if (boxCollider.IsTouching(currentWallCollider)) return;
 
-        DetachFromWall();
+        LoseWall();
+    }
+
+    private void LoseWall()
+    {
+        if (LandingRules.CanHandOverWall(airborne) && TryGetWallBeside(out BaseWall next, out Collider2D nextCollider))
+            HandOverToWall(next, nextCollider);
+        else
+            DetachFromWall();
+    }
+
+    /// <summary>Another wall the player is already touching on the same side. It gets no new Enter.</summary>
+    private bool TryGetWallBeside(out BaseWall wall, out Collider2D wallCollider)
+    {
+        int count = boxCollider.GetContacts(touchBuffer);
+
+        for (int i = 0; i < count; i++)
+        {
+            Collider2D col = touchBuffer[i];
+            if (col == null || col == currentWallCollider || !col.enabled || !col.CompareTag("Wall")) continue;
+            if (!LandingGeometry.IsBesideWall(boxCollider.bounds, col.bounds, jumpSide)) continue;
+
+            if (col.TryGetComponent(out wall))
+            {
+                wallCollider = col;
+                return true;
+            }
+        }
+
+        wall = null;
+        wallCollider = null;
+        return false;
+    }
+
+    private void HandOverToWall(BaseWall next, Collider2D nextCollider)
+    {
+        BaseWall previous = currentWall;
+        currentWall = next;
+        currentWallCollider = nextCollider;
+        if (previous == next) return;
+
+        previous?.Left(this);
+        next.Touched(this);
     }
 
     private void DetachFromWall()
@@ -271,10 +330,11 @@ public class PlayerController : MonoBehaviour, IPlayerController, IWallRider, II
 
         if (LandingRules.HangsOnWallTop(contactNormalY, airborne, currentWall.FixIfOnTop))
         {
-            if (currentWall.OnlyLeftWall) jumpSide = -1;
-            if (currentWall.OnlyRightWall) jumpSide = 1;
+            sbyte forcedSide = currentWall.ForcedHangSide;
+            if (forcedSide != 0) jumpSide = forcedSide;
 
-            BeginHangOnWallSide(wallBounds, jumpSide);
+            Transform carrier = currentWall.ReleasesPlayerOnJump ? currentWall.transform : null;
+            BeginHangOnWallSide(wallBounds, jumpSide, carrier);
         }
         FlipScale(jumpSide);
     }
@@ -374,10 +434,11 @@ public class PlayerController : MonoBehaviour, IPlayerController, IWallRider, II
         if (isDead) return;
 
         bool wallCarriesPlayer = currentWall != null && currentWall.ReleasesPlayerOnJump;
-        switch (LandingRules.OnExit(KindOf(collision.gameObject), surface, wallCarriesPlayer, airborne, snap.Active))
+        bool leftCurrentWall = collision.collider == currentWallCollider;
+        switch (LandingRules.OnExit(KindOf(collision.gameObject), surface, leftCurrentWall, wallCarriesPlayer, airborne, snap.Active))
         {
             case ExitVerdict.DetachFromWall:
-                DetachFromWall();
+                LoseWall();
                 break;
             case ExitVerdict.LeaveFloor:
                 surface = PlayerSurface.None;

@@ -21,7 +21,13 @@ public enum LandingVerdict
 }
 
 /// <summary>What a contact that ended means for the player.</summary>
-public enum ExitVerdict { Ignore, DetachFromWall, LeaveFloor }
+public enum ExitVerdict
+{
+    Ignore,
+    /// <summary>The player lost the wall it was on. Another wall it still touches may take over.</summary>
+    DetachFromWall,
+    LeaveFloor
+}
 
 /// <summary>
 /// The decisions the player makes about contacts, without any physics: given what the callbacks
@@ -73,10 +79,12 @@ public static class LandingRules
         && contactNormalY > TopContactNormal
         && velocityY <= RestingVelocityY;
 
-    public static ExitVerdict OnExit(ContactKind kind, PlayerSurface surface, bool wallCarriesPlayer, bool airborne, bool snapping)
+    public static ExitVerdict OnExit(ContactKind kind, PlayerSurface surface, bool leftCurrentWall, bool wallCarriesPlayer, bool airborne, bool snapping)
     {
         if (kind == ContactKind.Wall && surface == PlayerSurface.Wall)
         {
+            // where walls are stacked the player touches two at once: letting go of the neighbour changes nothing
+            if (!leftCurrentWall) return ExitVerdict.Ignore;
             // a moving wall carries the player until the player jumps off
             if (wallCarriesPlayer && !airborne) return ExitVerdict.Ignore;
             // contact can flicker while the player is being moved to its hang spot
@@ -87,6 +95,12 @@ public static class LandingRules
         if (kind == ContactKind.Floor && surface == PlayerSurface.Floor) return ExitVerdict.LeaveFloor;
         return ExitVerdict.Ignore;
     }
+
+    /// <summary>
+    /// A player sliding off the end of its wall carries on to the wall stacked next to it. Only
+    /// a player still hanging does: one that jumped is leaving.
+    /// </summary>
+    public static bool CanHandOverWall(bool airborne) => !airborne;
 
     /// <summary>
     /// After landing on a wall's top the player slides off to its side and hangs there. A bounce wall

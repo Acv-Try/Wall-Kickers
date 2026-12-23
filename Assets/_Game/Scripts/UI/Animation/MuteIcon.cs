@@ -5,20 +5,15 @@ using UnityEngine.UI;
 public sealed class MuteIcon
 {
     private readonly Image image;
-    private readonly Sprite active;
-    private readonly Sprite disabled;
-    private bool isMute = true;
+    private readonly Sprite soundOn;
+    private readonly Sprite soundOff;
 
-    public MuteIcon(Image image, Sprite active, Sprite disabled)
+    public MuteIcon(Image image, Sprite soundOn, Sprite soundOff)
     {
         this.image = image;
-        this.active = active;
-        this.disabled = disabled;
+        this.soundOn = soundOn;
+        this.soundOff = soundOff;
     }
 
-    public void Toggle()
-    {
-        isMute = !isMute;
-        image.sprite = isMute ? active : disabled;
-    }
+    public void Show(bool muted) => image.sprite = muted ? soundOff : soundOn;
 }

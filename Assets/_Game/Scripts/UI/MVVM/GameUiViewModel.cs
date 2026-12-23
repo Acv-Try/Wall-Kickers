@@ -26,6 +26,7 @@ public sealed class GameUiViewModel : IDisposable
     public Observable<string> ScoreText { get; } = new Observable<string>("0");
     public Observable<string> HighScoreText { get; } = new Observable<string>("0");
     public Observable<bool> PauseEnabled { get; } = new Observable<bool>(false);
+    public Observable<bool> Muted { get; } = new Observable<bool>(false);
 
     public GameUiViewModel(
         IGameSignals signals,
@@ -44,6 +45,7 @@ public sealed class GameUiViewModel : IDisposable
 
         ScoreText.Value = scoreModel.Score.ToString();
         HighScoreText.Value = scoreModel.HighScore.ToString();
+        Muted.Value = mute.IsMuted;
 
         signals.RunStarted += OnRunStarted;
         signals.RunLost += OnRunLost;
@@ -108,8 +110,11 @@ public sealed class GameUiViewModel : IDisposable
 
     public void ToggleMute()
     {
-        sound.Play(EType_UI_SFX.Audio_Button_Off);
         mute.Toggle();
+        Muted.Value = mute.IsMuted;
+        // a click that mutes is silent anyway; one that unmutes confirms the sound is back
+        if (!mute.IsMuted)
+            sound.Play(EType_UI_SFX.Audio_Button_On);
     }
     #endregion
 

@@ -18,38 +18,27 @@ MonoBehaviour:
   cellSize: {x: 1, y: 1}
   placements:
   - cell: {x: 0, y: 0}
-    position: {x: 17.461128, y: 5.7777777}
-    free: 1
-    flipped: 0
-    reversed: 0
-    kindId: Spikes
-    prefab: {fileID: 8759499121505562164, guid: d52fba847aef7b342812d3b7ecfcb3e3, type: 3}
-  - cell: {x: 0, y: 0}
     position: {x: 10.833333, y: 12.894443}
     free: 1
     flipped: 0
-    reversed: 0
+    reversed: 1
+    stretch: {x: 0, y: 0}
     kindId: Moving wall
     prefab: {fileID: 3942214486816480421, guid: a0fc17ab935338b4ea0990ab2ec2ef48, type: 3}
-  - cell: {x: 0, y: 0}
-    position: {x: 13.183329, y: 21.072224}
-    free: 1
-    flipped: 0
-    reversed: 0
-    kindId: Spikes
-    prefab: {fileID: 8759499121505562164, guid: c2668488e1fd72343bfacaf6a34dfc98, type: 3}
   - cell: {x: 0, y: 0}
     position: {x: 11.2, y: 27.388905}
     free: 1
     flipped: 0
     reversed: 0
+    stretch: {x: 0, y: 0}
     kindId: Wood wall
     prefab: {fileID: 1103313421435634036, guid: 309c6acecf07397419a6726c64b14f55, type: 3}
   - cell: {x: 0, y: 0}
-    position: {x: 7.1666665, y: 37.444443}
+    position: {x: 7.1666665, y: 37.944435}
     free: 1
     flipped: 0
     reversed: 0
+    stretch: {x: 0, y: 0}
     kindId: End wall
     prefab: {fileID: 1885373553365620728, guid: a751a08551ae9f94d91e4fde0566cfa6, type: 3}
   - cell: {x: 0, y: 0}
@@ -57,15 +46,32 @@ MonoBehaviour:
     free: 1
     flipped: 0
     reversed: 0
+    stretch: {x: 0, y: 0}
     kindId: Wood wall
     prefab: {fileID: 179087424015226500, guid: 6b16e3597a8fc1e4188aa627a065d948, type: 3}
+  - cell: {x: 0, y: 0}
+    position: {x: 17.444445, y: 5.6155457}
+    free: 1
+    flipped: 0
+    reversed: 0
+    stretch: {x: 0, y: 0}
+    kindId: Spikes
+    prefab: {fileID: 8759499121505562164, guid: c2668488e1fd72343bfacaf6a34dfc98, type: 3}
+  - cell: {x: 0, y: 0}
+    position: {x: 13.111111, y: 20.848879}
+    free: 1
+    flipped: 0
+    reversed: 0
+    stretch: {x: 0, y: 0}
+    kindId: Spikes
+    prefab: {fileID: 8759499121505562164, guid: c2668488e1fd72343bfacaf6a34dfc98, type: 3}
   checkpointBottomMargin: 3
   checkpointTopMargin: 2
   includeCameraCheckpoints: 1
   cameraSettings:
     centerShiftCells: 2
     widthChangeCells: 3
-    minRowsBetween: 6
+    minRowsBetween: 100
     marginCells: 0
     halfWidthScale: 1
   levelName: Level_13

@@ -30,6 +30,8 @@ public class UIAnimations : MonoBehaviour
         P_LoseMenu;
     [SerializeField] private GameObject startBackground, midGameBackground, P_Top, P_Bottom;
     [SerializeField] private float fadeDuration = 0.3f;
+    [Tooltip("How long the start background is on screen when the app launches, its fade-out included (the original game shows it about 3 s).")]
+    [SerializeField, Min(0f)] private float launchBackgroundSeconds = 3f;
 
     private BackgroundFader fader;
     private TapHintBlinker tapHint;
@@ -45,7 +47,7 @@ public class UIAnimations : MonoBehaviour
         muteIcon = new MuteIcon(muteImage, muteSpriteActive, muteSpriteDisabled);
     }
 
-    public void OnMute() => muteIcon.Toggle();
+    public void ShowMuted(bool muted) => muteIcon.Show(muted);
 
     public void OnGameLaunch()
     {
@@ -162,7 +164,16 @@ public class UIAnimations : MonoBehaviour
     private IEnumerator OnStartRoutine(Image background)
     {
         ShowInitialConditions();
-        // the background fades from its start colour to nothing
+        background.color = new Color(background.color.r, background.color.g, background.color.b, 1f);
+
+        // The first frame after the scene loads can take longer than the whole fade, so the
+        // timing starts once that frame is drawn; otherwise the background is gone unseen.
+        yield return null;
+        float hold = Mathf.Max(0f, launchBackgroundSeconds - fadeDuration);
+        if (hold > 0f)
+            yield return new WaitForSecondsRealtime(hold);
+
+        // then the background fades from fully shown to nothing
         yield return StartCoroutine(fader.Fade(background, 0f));
     }
 
@@ -175,6 +186,8 @@ public class UIAnimations : MonoBehaviour
         yield return new WaitForSeconds(0.8f);
         yield return StartCoroutine(fader.Fade(startBackgroundImage, 0f));
         P_MainMenu.Show();
+        // the first tap of the last run stopped the blink, so the menu's tap hint needs it again
+        tapHint.Start();
     }
 
     private IEnumerator OnLoseRoutine()

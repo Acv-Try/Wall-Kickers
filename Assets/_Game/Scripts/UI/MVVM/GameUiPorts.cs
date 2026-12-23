@@ -29,7 +29,9 @@ public interface IUiSound
     void Play(EType_UI_SFX sfx);
 }
 
+/// <summary>Turns all of the game's sound off and on again.</summary>
 public interface IMuteSwitch
 {
+    bool IsMuted { get; }
     void Toggle();
 }

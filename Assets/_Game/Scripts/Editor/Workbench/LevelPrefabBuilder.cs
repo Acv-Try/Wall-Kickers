@@ -320,7 +320,8 @@ public sealed class WallsStep : ILevelBuildStep
             var rotation = ctx.Workbench.catalog != null ? ctx.Workbench.catalog.RotationFor(p.kindId, p.prefab) : WallRotation.None;
             bool turned = p.flipped && rotation != WallRotation.None;
 
-            Vector2 pos = ctx.Data.PlacementCenter(p) - WallBounds.CenterOffset(p.prefab, rotation, turned);
+            Vector2 pos = ctx.Data.PlacementCenter(p) - WallBounds.CenterOffset(p, rotation);
+            go.transform.localScale = Vector3.Scale(go.transform.localScale, new Vector3(p.Stretch.x, p.Stretch.y, 1f));
             go.transform.position = new Vector3(pos.x, pos.y, p.prefab.transform.position.z);
             if (turned) go.transform.rotation = WallBounds.TurnRotation(rotation, true) * p.prefab.transform.rotation;
 

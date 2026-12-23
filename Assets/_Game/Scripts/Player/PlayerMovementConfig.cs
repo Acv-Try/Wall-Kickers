@@ -20,6 +20,12 @@ public class PlayerMovementConfig : ScriptableObject
     [Tooltip("Vertical speed at the end of the hold window (linear in between).")]
     public float holdEndSpeedY = 7f;
 
+    [Header("Bounce wall")]
+    [Tooltip("Sideways speed of a bounce launch compared to a normal jump.")]
+    public float bounceSpeedScaleX = 1.07f;
+    [Tooltip("Upward speed of a bounce launch compared to a normal jump, held or not.")]
+    public float bounceSpeedScaleY = 1.07f;
+
     [Header("Gravity")]
     public float riseGravity = 19.62f;
     public float fallGravity = 39.24f;

@@ -27,8 +27,9 @@ public interface ILevelSource
     LevelStart Build(int forcedLevelIndex = -1);
 
     /// <summary>
-    /// Which regular level is at the given height, or -1 when it is a start level. Used to bring
-    /// a player who lost back to the level they failed on.
+    /// Which regular level a player with this many checkpoints is on, or -1 while still on the
+    /// start level. Used to bring a player who lost back to the level they failed on. Goes by
+    /// checkpoints, not height: a player who falls to the deadline dies below the level they failed.
     /// </summary>
-    int RegularLevelIndexAt(float worldY);
+    int RegularLevelIndexAtCheckpoints(int checkpoints);
 }

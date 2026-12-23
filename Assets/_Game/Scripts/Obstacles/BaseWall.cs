@@ -26,8 +26,20 @@ public abstract class BaseWall : MonoBehaviour, IInjectable<ISfxPlayer>
 
     public WallType Type => wallType;
     public bool FixIfOnTop => fixIfOnTop;
-    public bool OnlyRightWall => onlyRightWall;
-    public bool OnlyLeftWall => onlyLeftWall;
+
+    /// <summary>
+    /// The side a player landing on top must hang on, in world terms: -1 left, 1 right, 0 either.
+    /// Only Left and Only Right describe the unturned wall, so a mirrored wall answers the other way.
+    /// </summary>
+    public sbyte ForcedHangSide
+    {
+        get
+        {
+            int side = onlyRightWall ? 1 : onlyLeftWall ? -1 : 0;
+            bool mirrored = transform.TransformVector(Vector3.right).x < 0f;
+            return (sbyte)(mirrored ? -side : side);
+        }
+    }
 
     // Behaviour switches the player reads instead of checking WallType itself.
     // Override in a new wall class to change how the player reacts to it.
